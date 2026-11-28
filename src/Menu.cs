@@ -148,7 +148,7 @@ public class Menu : MonoBehaviour
         y += 60;
         GUI.Label(new Rect(r.x, y, r.width, 30), $"Catture forzate in questa sessione: {CatchPatches.Hits}", small);
         y += 50;
-        GUI.Label(new Rect(r.x, y, r.width, 50), "Scansione automatica: gli animon che catturi o fai evolvere (e quelli che hai gia', in squadra e nell'Anispace) vengono scansionati nell'AniWiki come con la scansione del gioco, per completare il dex.", label); y += 60;
+        GUI.Label(new Rect(r.x, y, r.width, 50), "Scansione automatica: gli animon che catturi o fai evolvere, quelli che hai gia' (squadra e Anispace) e tutti quelli segnati come catturati nell'AniWiki vengono scansionati come con la scansione del gioco, per completare il dex.", label); y += 60;
         if (Btn(new Rect(r.x, y, 300, 44), Settings.AutoScan ? "Scansione automatica: ATTIVA" : "Scansione automatica: spenta", Settings.AutoScan))
         { Settings.AutoScan = !Settings.AutoScan; Settings.Save(); status = Settings.AutoScan ? "Scansione automatica attiva." : "Scansione automatica spenta."; }
         y += 60;

@@ -58,7 +58,7 @@ public static class Dex
     }
 
     static readonly HashSet<(IntPtr, IntPtr)> tried = new();
-    public static void Reset() { order = null; tried.Clear(); }
+    public static void Reset() { order = null; tried.Clear(); triedGuid.Clear(); }
 
     /// Scansiona gli animon posseduti (squadra e Anispace) che nel dex non sono ancora completi.
     public static void AutoScan()
@@ -84,6 +84,26 @@ public static class Dex
             Scanned++;
             Plugin.L.LogInfo($"dex: scansionato {Names.Animon(a)} -> {(e == null ? "?" : $"conoscenza {e.KnowledgeLevel}, completo {e.Complete}")}");
             Last = Names.Animon(a);
+        }
+        ScanCaughtEntries(wiki);
+    }
+
+    static readonly HashSet<string> triedGuid = new();
+
+    /// Tutte le voci dell'AniWiki segnate come catturate (anche animon che non hai piu') vengono scansionate.
+    static void ScanCaughtEntries(AniWikiInfo wiki)
+    {
+        var entries = new List<AniWikiEntry>();
+        foreach (var e in World.Each(wiki.Entries)) if (e != null) entries.Add(e);
+        foreach (var e in entries)
+        {
+            if (!(e.Caught || e.CaughtLost) || e.Complete) continue;
+            var guid = e.AnimonFormGUID;
+            if (string.IsNullOrEmpty(guid) || !triedGuid.Add(guid)) continue;
+            for (int k = 0; k < 6 && !e.Complete; k++) wiki.Scan(guid, false); // senza reindirizzamento: tocca solo questa voce
+            Scanned++;
+            Last = Names.Safe(() => { var f = FormDatabase.LoadFromAsset()?.GetDataByGUID(guid); return f != null ? Names.Form(f) : guid; });
+            Plugin.L.LogInfo($"dex: voce catturata scansionata {Last} -> conoscenza {e.KnowledgeLevel}, completo {e.Complete}");
         }
     }
 }

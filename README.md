@@ -8,7 +8,7 @@ usa le funzioni e i dati del gioco stesso, niente mosse/abilita'/tipi impossibil
 
 | Scheda | Cosa fa | Come resta "legale" |
 |---|---|---|
-| Cattura e dex | Cattura sicura (ogni Bilia cattura); scansione automatica nell'AniWiki degli animon catturati/evoluti (e di quelli che hai gia') | Bilia consumate come sempre; scansione con `AniWikiInfo.Scan` del gioco |
+| Cattura e dex | Cattura sicura (ogni Bilia cattura); scansione automatica nell'AniWiki degli animon catturati/evoluti, di quelli che hai e di tutte le voci segnate come catturate | Bilia consumate come sempre; scansione con `AniWikiInfo.Scan` del gioco |
 | Lost e comparsa | Probabilita' Lost 0-100%; scelta dell'animon selvatico che compare, lista a scorrimento in ordine di dex; "Fai ricomparire i selvatici" | Usa la probabilita' Lost delle zone del gioco; solo animon che si trovano in natura; livello della zona |
 | Borsa | Togli (-1 / Togli tutti) e aggiungi oggetti | Mai oggetti importanti/di missione; esclusi oggetti di prova, interni, premi a prezzo 0, Kickstarter; massimo della borsa |
 | Squadra | Livelli, affetto, punti innati, abilita', tipo nascosto, mosse | Livelli con l'esperienza del gioco (limite della storia); punti innati 0-max della specie; affetto max 100; abilita' e tipi nascosti solo tra quelli della specie; mosse solo quelle imparabili ora (`CanLearn`); la fortuna non si tocca (fissa nel gioco) |
@@ -21,6 +21,7 @@ Impostazioni in `BepInEx\plugins\LumentaleModMenu\impostazioni.txt`. F10 scrive 
 1. BepInEx Unity IL2CPP win-x64 6.0.0-be.755 (builds.bepinex.dev) scompattato nella cartella del gioco.
    Primo avvio lento (genera le librerie interop). Smart App Control deve essere spento (BepInEx non e' firmato).
 2. `LumentaleModMenu.dll` (dalla Release) in `BepInEx\plugins\`.
+3. Finestra nera di BepInEx nascosta: in `BepInEx\config\BepInEx.cfg`, sezione `[Logging.Console]`, `Enabled = false`.
 
 ## Compilare
 

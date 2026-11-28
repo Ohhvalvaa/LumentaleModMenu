@@ -56,6 +56,17 @@ public static class Diag
             }
             sb.AppendLine(World.WildSummary());
         });
+        S("aniwiki", () =>
+        {
+            var wiki = Player.PlayerState?.AniWikiInfo;
+            var db = FormDatabase.LoadFromAsset();
+            foreach (var e in World.Each(wiki?.Entries))
+            {
+                if (e == null) continue;
+                var f = db?.GetDataByGUID(e.AnimonFormGUID);
+                sb.AppendLine($"{e.AnimonFormGUID}	{(f != null ? Names.Form(f) : "?")}	visto {e.Seen}	catturato {e.Caught}	vistoLost {e.SeenLost}	catturatoLost {e.CaughtLost}	conoscenza {e.KnowledgeLevel}	completo {e.Complete}");
+            }
+        });
         var path = Path.Combine(Plugin.Folder, "diagnosi.txt");
         File.WriteAllText(path, sb.ToString());
         return "Diagnosi scritta: " + path;
