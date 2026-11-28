@@ -58,9 +58,15 @@ public static class Names
         return n;
     }
 
-    public static readonly string[] Types = { "Nessuno", "Chakra", "Elettro", "Aura", "Anomalo", "Geo", "Virus", "Ghiaccio", "Antico", "Fuoco", "Demone", "Acqua", "Dati", "Erba" };
+    public static readonly string[] Types = { "None", "Chakra", "Electric", "Aura", "Anomalous", "Geo", "Virus", "Ice", "Ancient", "Fire", "Demon", "Water", "Data", "Grass" };
     public static string Type(EleTypes t) { int i = (int)t; return i >= 0 && i < Types.Length ? Types[i] : t.ToString(); }
 
-    public static readonly string[] Stats = { "PS", "Attacco", "Difesa", "Att. Sp.", "Dif. Sp.", "Velocita'" };
-}
+    public static readonly string[] Stats = { "HP", "Attack", "Defense", "Sp. Atk", "Sp. Def", "Speed" };
 
+    public static string Weather(Weathers w) => w switch
+    {
+        Weathers.Clear => "Clear", Weathers.HarshSun => "Harsh sun", Weathers.Rain => "Rain", Weathers.HeavyRain => "Heavy rain",
+        Weathers.SandStorm => "Sandstorm", Weathers.Hail => "Hail", Weathers.Rainbow => "Rainbow", Weathers.Fog => "Fog",
+        Weathers.Snow => "Snow", Weathers.AshesRain => "Ash rain", _ => w.ToString()
+    };
+}

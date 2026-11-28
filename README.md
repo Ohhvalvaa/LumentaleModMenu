@@ -1,35 +1,54 @@
 # LumentaleModMenu
 
-Menu in gioco per **LumenTale: Memories of Trey** (Steam), plugin BepInEx 6 IL2CPP.
-Si apre e chiude con **F9**, come gli overlay di MH. Tutto resta **entro le regole del gioco**:
-usa le funzioni e i dati del gioco stesso, niente mosse/abilita'/tipi impossibili.
+In-game mod menu for **LumenTale: Memories of Trey** (Steam), made as a BepInEx 6 IL2CPP plugin.
+Press **F9** to open and close it.
 
-## Schede
+The idea is quality of life, not breaking the game: everything goes through the game's own functions and data,
+so you never get impossible moves, abilities, types or test items.
 
-| Scheda | Cosa fa | Come resta "legale" |
+## What's in it
+
+The menu has 5 tabs, grouped by context.
+
+| Tab | Options | How it stays "legal" |
 |---|---|---|
-| Cattura e dex | Cattura sicura (ogni Bilia cattura); scansione automatica nell'AniWiki degli animon catturati/evoluti, di quelli che hai e di tutte le voci segnate come catturate | Bilia consumate come sempre; scansione con `AniWikiInfo.Scan` del gioco |
-| Lost e comparsa | Probabilita' Lost 0-100%; scelta dell'animon selvatico che compare, lista a scorrimento in ordine di dex; "Fai ricomparire i selvatici" | Usa la probabilita' Lost delle zone del gioco; solo animon che si trovano in natura; livello della zona |
-| Borsa | Togli (-1 / Togli tutti) e aggiungi oggetti | Mai oggetti importanti/di missione; esclusi oggetti di prova, interni, premi a prezzo 0, Kickstarter; massimo della borsa |
-| Squadra | Livelli, affetto, punti innati, abilita', tipo nascosto, mosse | Livelli con l'esperienza del gioco (limite della storia); punti innati 0-max della specie; affetto max 100; abilita' e tipi nascosti solo tra quelli della specie; mosse solo quelle imparabili ora (`CanLearn`); la fortuna non si tocca (fissa nel gioco) |
+| **Catching & Dex** | Sure catch (every Bilia catches); auto scan of the AniWiki for animon you catch, evolve or own, plus every entry marked as caught | Bilias are still used up; scanning uses the game's own `AniWikiInfo.Scan` |
+| **World → Wild encounters** | Turn wild encounters off: wild animon stop chasing/attacking you and touching them doesn't start a battle | You can still start a battle yourself (Holoken / Bilia); story and event animon always work |
+| **World → Time & weather** | Jump to the start of morning (06:00), day (10:00), evening (18:01) or night (21:01); pick the weather | Times are the game's own phase boundaries; only the weathers the current map can really have are listed, and the choice ends when you leave the map |
+| **World → Spawns & Lost** | Lost chance 0-100%; pick which animon spawns (list in dex order); respawn the wild animon around you | Only animon that are found in the wild, at the zone's level |
+| **Battle** | Always escape; EXP multiplier x1 / x2 / x3 / x5 / x10 | Escape uses the same mechanism as the "Way Out" ability, only in battles you're allowed to flee; EXP goes through the game's own boost hook and the story level cap still applies |
+| **Party** | Heal the whole party or one animon; levels, affection, innate points, ability, hidden type, moves | The game's own full heal; levels through real EXP; innate points 0-species max; abilities and hidden types only from the species' list; only moves it can learn right now (`CanLearn`); luck is fixed by the game and not editable |
+| **Inventory** | Money (+10,000 / +50,000 / +100,000, max 9,999,999); remove or add items | Uses `Player.ChangeMoney`; key and quest items are never listed; no test/internal items; never above the bag maximum |
 
-Le modifiche valgono subito; per tenerle si salva la partita come sempre.
-Impostazioni in `BepInEx\plugins\LumentaleModMenu\impostazioni.txt`. F10 scrive una diagnosi (sola lettura) in `diagnosi.txt`.
+Changes apply right away. To keep them, save the game as usual.
+Settings are stored in `BepInEx\plugins\LumentaleModMenu\impostazioni.txt`. F10 writes a read-only diagnostic file (`diagnosi.txt`).
 
-## Installazione
+## Install
 
-1. BepInEx Unity IL2CPP win-x64 6.0.0-be.755 (builds.bepinex.dev) scompattato nella cartella del gioco.
-   Primo avvio lento (genera le librerie interop). Smart App Control deve essere spento (BepInEx non e' firmato).
-2. `LumentaleModMenu.dll` (dalla Release) in `BepInEx\plugins\`.
-3. Finestra nera di BepInEx nascosta: in `BepInEx\config\BepInEx.cfg`, sezione `[Logging.Console]`, `Enabled = false`.
+1. Download **BepInEx Unity IL2CPP win-x64 6.0.0-be.755** from [builds.bepinex.dev](https://builds.bepinex.dev/projects/bepinex_be)
+   and extract it into the game folder (the one with `LumenTale Memories of Trey.exe`).
+2. Start the game once and close it. The first start is slow (about a minute) because BepInEx generates its files.
+3. Put `LumentaleModMenu.dll` (from the [Releases](../../releases)) in `BepInEx\plugins\`.
+4. Optional: hide BepInEx's black console window by setting `Enabled = false` under `[Logging.Console]` in `BepInEx\config\BepInEx.cfg`.
 
-## Compilare
+On Windows 11, if **Smart App Control** is on, it may block BepInEx because it isn't signed.
 
-`dotnet build -c Release` in `src` (serve .NET SDK 8 e il gioco con BepInEx gia' avviato una volta, per i riferimenti in `BepInEx\interop`).
+**Uninstall:** delete `BepInEx\plugins\LumentaleModMenu.dll` (or all of BepInEx: `BepInEx\`, `dotnet\`, `winhttp.dll`, `doorstop_config.ini`), or use *Verify integrity of game files* in Steam.
 
-## Note tecniche
+**Back up your save** before using any mod. Saves are in `%USERPROFILE%\AppData\LocalLow\Beehive Studios\LumenTale Memories of Trey\`.
 
-- IMGUI del gioco: `GUI.TextField` e `GUI.BeginScrollView` non esistono nel gioco (rimossi), quindi ricerca e liste a scorrimento sono fatte a mano.
-- Mentre il menu e' aperto le mappe di input del gioco vengono disattivate (i clic non lanciano l'Holoken).
-- Agganci Harmony solo per la cattura: `GameEventMaster.OnCatchrateCalculation`, `AnimonMath.EvaluateCatchSuccess`, `TreyGameplayController.EvaluateCatchSuccess`. Tutto il resto cambia solo dati.
-- Provato il 28/11/2026 sulla build Steam 25758599 (v1.0.1.2.1373): cattura vera, Lost 100%, comparsa scelta, borsa, livelli, punti innati, abilita', mosse e salvataggio/ricaricamento.
+## Build
+
+`dotnet build -c Release` in `src` (needs the .NET 8 SDK and the game with BepInEx already started once, for the references in `BepInEx\interop`).
+Set `GameDir` in `src\LumentaleModMenu.csproj` if your game is installed somewhere else.
+
+## Technical notes
+
+- The game strips `GUI.TextField` and `GUI.BeginScrollView`, so search and scrolling lists are drawn by hand.
+- While the menu is open the game's input maps are disabled, so clicks don't throw the Holoken.
+- Harmony hooks: catch rate and catch success, `GameEventMaster.OnExpGainCalculation` (EXP), `Battle.ProcessEscapeAction` (escape),
+  `WildAnimonController.OnTriggerEnter` and the wild AI tasks `SeekPlayer` / `AttackPlayer` (encounters). Everything else only changes data.
+- The live clock is `DaylightController.DayTime` (hours 0-24); `GameState.DayTime` is the saved one.
+- Tested on the Steam build 25758599 (v1.0.1.2.1373). A game update can break it.
+
+Not affiliated with Beehive Studios.

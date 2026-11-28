@@ -43,7 +43,7 @@ public static class Bag
             res.Add(new Entry { Data = d, Name = Names.Item(d), Type = d.Type, Max = d.MaxStack });
         }
         Catalog = res.GroupBy(e => e.Data.Pointer).Select(g => g.First()).OrderBy(e => e.Type).ThenBy(e => e.Name).ToList();
-        CatalogInfo = $"{Catalog.Count} oggetti utilizzabili ({scartati} esclusi: importanti, di prova o senza dati)";
+        CatalogInfo = $"{Catalog.Count} usable items ({scartati} excluded: key items, test items or items without data)";
     }
 
     public static int Amount(ItemData d) { try { return Player.Inventory?.GetAmount(d) ?? 0; } catch { return 0; } }
@@ -51,20 +51,20 @@ public static class Bag
     public static string Change(ItemData d, int delta)
     {
         var inv = Player.Inventory;
-        if (inv == null) return "Carica prima la partita.";
-        if (d.Type == ItemType.IMPORTANT) return "Gli oggetti importanti non si toccano.";
+        if (inv == null) return "Load a save first.";
+        if (d.Type == ItemType.IMPORTANT) return "Key items are never touched.";
         int have = inv.GetAmount(d);
         if (delta > 0)
         {
             int room = Math.Max(0, d.MaxStack - have);
             int add = Math.Min(delta, room);
-            if (add <= 0) return Names.Item(d) + ": gia' al massimo (" + d.MaxStack + ").";
+            if (add <= 0) return Names.Item(d) + ": already at the maximum (" + d.MaxStack + ").";
             inv.AddItem(d, add);
         }
         else
         {
             int rem = Math.Min(-delta, have);
-            if (rem <= 0) return Names.Item(d) + ": non ne hai.";
+            if (rem <= 0) return Names.Item(d) + ": you have none.";
             inv.RemoveItem(d, rem);
         }
         return $"{Names.Item(d)}: {have} -> {inv.GetAmount(d)}";
@@ -117,18 +117,18 @@ public static class Team
             float need = a.GetExpForLevel(a.Level + 1) - a.ExpGained;
             int gain = (int)Math.Ceiling(Math.Max(1f, need));
             int capped = a.GetCappedExpGain(gain);
-            if (capped <= 0) { Refresh(a); return $"Livello {start} -> {a.Level}: limite di livello della storia raggiunto."; }
+            if (capped <= 0) { Refresh(a); return $"Level {start} -> {a.Level}: story level cap reached."; }
             a.GainExp(capped);
             if (a.Level == before)
             {
                 // il gioco potrebbe contare l'esperienza totale: riprova con il totale del livello
                 int total = a.GetCappedExpGain((int)Math.Ceiling(a.GetExpForLevel(a.Level + 1)));
                 if (total > 0) a.GainExp(total);
-                if (a.Level == before) { Refresh(a); return $"Livello {start} -> {a.Level}: il gioco non concede altri livelli."; }
+                if (a.Level == before) { Refresh(a); return $"Level {start} -> {a.Level}: the game allows no more levels."; }
             }
         }
         Refresh(a);
-        return $"Livello {start} -> {a.Level}";
+        return $"Level {start} -> {a.Level}";
     }
 
     // ---------- punti innati (StatRoll) ----------
@@ -145,23 +145,23 @@ public static class Team
     public static string SetRoll(Animon a, int i, int value)
     {
         var r = a.StatRoll;
-        if (r == null || i >= r.Length) return "Punti innati non leggibili.";
+        if (r == null || i >= r.Length) return "Innate points unreadable.";
         int lo = RollMin(a, i), hi = RollMax(a, i);
         int v = Math.Max(lo, Math.Min(hi, value));
-        if (v == r[i]) return $"{Names.Stats[i]}: gia' al limite permesso ({lo}-{hi}).";
+        if (v == r[i]) return $"{Names.Stats[i]}: already at the allowed limit ({lo}-{hi}).";
         int old = r[i]; r[i] = v; a.StatRoll = r;
         Refresh(a);
-        return $"{Names.Stats[i]} innato {old} -> {v} (limiti specie {lo}-{hi})";
+        return $"{Names.Stats[i]} innate {old} -> {v} (species limits {lo}-{hi})";
     }
 
     /// Distribuisce il totale massimo della specie dando la priorita' alle statistiche scelte.
     public static string MaxRolls(Animon a)
     {
-        var r = a.StatRoll; if (r == null) return "Punti innati non leggibili.";
+        var r = a.StatRoll; if (r == null) return "Innate points unreadable.";
         int n = Math.Min(6, r.Length);
         for (int i = 0; i < n; i++) r[i] = RollMax(a, i);
         a.StatRoll = r; Refresh(a);
-        return $"Punti innati tutti al massimo della specie (totale {RollSum(a)}).";
+        return $"All innate points at the species maximum (total {RollSum(a)}).";
     }
 
     // ---------- tipo nascosto ----------
@@ -174,9 +174,9 @@ public static class Team
 
     public static string SetHidden(Animon a, EleTypes t)
     {
-        if (!HiddenTypes(a).Contains(t)) return "Questa specie non puo' avere quel tipo nascosto.";
+        if (!HiddenTypes(a).Contains(t)) return "This species cannot have that hidden type.";
         var old = a.HiddenType; a.HiddenType = t; Refresh(a);
-        return $"Tipo nascosto {Names.Type(old)} -> {Names.Type(t)}";
+        return $"Hidden type {Names.Type(old)} -> {Names.Type(t)}";
     }
 
     // ---------- abilita' (Quirk) ----------
@@ -217,19 +217,19 @@ public static class Team
 
     public static string SetQuirk(Animon a, QuirkChoice c)
     {
-        if (!Quirks(a).Any(x => x.TypeName == c.TypeName)) return "Questa specie non puo' avere quell'abilita'.";
+        if (!Quirks(a).Any(x => x.TypeName == c.TypeName)) return "This species cannot have that ability.";
         var q = Create(c.Info);
-        if (q == null) return "Impossibile creare l'abilita'.";
+        if (q == null) return "Could not create the ability.";
         string old = Names.Safe(() => a.Quirk?.RealName);
         a.Quirk = q; Refresh(a);
-        return $"Abilita' {old} -> {c.Name}";
+        return $"Ability {old} -> {c.Name}";
     }
 
     // ---------- affetto e fortuna ----------
     public static string AddAffection(Animon a, int d)
     {
         int old = a.Affection; a.Affection = Math.Max(0, Math.Min(Limits.Affection, old + d)); Refresh(a);
-        return $"Affetto {old} -> {a.Affection} (massimo {Limits.Affection})";
+        return $"Affection {old} -> {a.Affection} (max {Limits.Affection})";
     }
 
 
@@ -264,13 +264,13 @@ public static class Team
 
     public static string Teach(Animon a, SkillData sd)
     {
-        if (!Learnable(a).Any(x => x.Pointer == sd.Pointer)) return "Questa mossa non si puo' imparare ora.";
+        if (!Learnable(a).Any(x => x.Pointer == sd.Pointer)) return "This move cannot be learned right now.";
         var sk = new Skill(sd);
         bool ok = false;
         if (a.Skills != null && a.Skills.Count < a.Skills.Size) { a.Skills.Add(sk); ok = true; }
         else if (a.SkillBench != null) ok = a.SkillBench.AddSkill(sk);
         Refresh(a);
-        return ok ? $"{Names.Animon(a)} ha imparato {Names.Skill(sd)}." : "Nessuno spazio per la mossa.";
+        return ok ? $"{Names.Animon(a)} learned {Names.Skill(sd)}." : "No room for the move.";
     }
 }
 

@@ -122,7 +122,7 @@ public static class World
         try
         {
             var list = WildAnimonController.List;
-            if (list == null) return "nessun selvatico";
+            if (list == null) return "no wild animon";
             int n = 0, lost = 0;
             var count = new Dictionary<string, int>();
             for (int i = 0; i < list.Count; i++)
@@ -132,8 +132,8 @@ public static class World
                 n++; if (d.lost) lost++;
                 var k = Names.Animon(d); count[k] = count.TryGetValue(k, out var c) ? c + 1 : 1;
             }
-            return $"selvatici attivi: {n}, Lost: {lost}. " + string.Join(", ", count.OrderByDescending(kv => kv.Value).Take(5).Select(kv => kv.Key + " x" + kv.Value));
+            return $"wild animon around: {n}, Lost: {lost}. " + string.Join(", ", count.OrderByDescending(kv => kv.Value).Take(5).Select(kv => kv.Key + " x" + kv.Value));
         }
-        catch (Exception e) { return "selvatici: " + e.Message; }
+        catch (Exception e) { return "wild animon: " + e.Message; }
     }
 }

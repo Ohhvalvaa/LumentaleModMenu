@@ -5,13 +5,31 @@ using System.Text;
 
 namespace LumenTaleMenu;
 
-/// F10: scrive LumenTaleMenu\diagnosi.txt (solo lettura, non cambia niente).
+/// F10: writes LumentaleModMenu\diagnosi.txt (read only, changes nothing).
 public static class Diag
 {
     public static string Dump()
     {
         var sb = new StringBuilder();
         void S(string name, System.Action a) { sb.AppendLine("== " + name); try { a(); } catch (Exception e) { sb.AppendLine("ERRORE " + e); } }
+        S("time-weather-money", () =>
+        {
+            var gs = Player.GameStateInstance;
+            sb.AppendLine($"GameState.DayTime {gs?.DayTime} frozen {gs?.TimeScaleFrozen}");
+            var dl = DaylightController.Instance;
+            sb.AppendLine($"Daylight.DayTime {dl?.DayTime} manual {dl?.ManualClock} fixed {dl?.FixedTime} inside {dl?.IsInsideMap} anispace {dl?.InAnispace}");
+            sb.AppendLine($"morning {DaylightController.IsMorningTime()} day {DaylightController.IsDayTime(false)} evening {DaylightController.IsEveningTime()} night {DaylightController.IsNightTime(false)} dayEnc {DaylightController.IsDayTime(true)} nightEnc {DaylightController.IsNightTime(true)}");
+            var tc = TimeController.Instance;
+            sb.AppendLine($"TimeController {tc?.Days}d {tc?.Hours}h {tc?.Minutes}m {tc?.Seconds}s scale {tc?.TimeScale} std {tc?.StandardTimeScale} elapsed {tc?.ElapsedTime}");
+            var wc = WeatherController.Instance;
+            sb.AppendLine($"weather {wc?.CurrentWeather} gm {GameMaster.Instance?.CurrentWeather} insideOrAnispace {wc?.IsInsideOrAnispace}");
+            var map = PlayerController.Instance?.CurrentMap;
+            sb.Append($"map {map?.name}: possible ");
+            var pw = map?.PossibleWeathers;
+            foreach (Weathers w in Enum.GetValues(typeof(Weathers))) { float v = 0; if (pw != null && pw.TryGetValue(w, out v)) sb.Append($"{w}={v} "); }
+            sb.AppendLine();
+            sb.AppendLine($"money {Player.GetMoney()} hooks {string.Join(",", Patches.Installed)} esc {Patches.LastEscapeChance} exp {Patches.LastExpBase}");
+        });
         S("oggetti", () =>
         {
             foreach (var d in World.Each(ItemDatabase.LoadFromAsset()?.Collection))
@@ -69,7 +87,7 @@ public static class Diag
         });
         var path = Path.Combine(Plugin.Folder, "diagnosi.txt");
         File.WriteAllText(path, sb.ToString());
-        return "Diagnosi scritta: " + path;
+        return "Diagnostics written (read only): " + path;
     }
 }
 
