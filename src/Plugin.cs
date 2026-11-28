@@ -13,7 +13,7 @@ namespace LumenTaleMenu;
 [BepInPlugin("ohhvalvaa.lumentale.modmenu", "LumentaleModMenu", Version)]
 public class Plugin : BasePlugin
 {
-    public const string Version = "1.3.0";
+    public const string Version = "1.4.0";
     internal static ManualLogSource L;
     internal static string Folder;
 
@@ -35,7 +35,10 @@ public static class Settings
 {
     public static bool SureCatch;
     public static int LostPercent;
-    public static bool AutoScan = true;
+    public static bool AutoScan;
+    /// When off (default) every game start is vanilla: nothing is loaded from the file.
+    public static bool Remember;
+    public static float MenuW = 700, MenuH = 1000;
     public static bool NoEncounters;
     public static bool AlwaysEscape;
     public static int ExpMultiplier = 1;
@@ -53,7 +56,10 @@ public static class Settings
         try
         {
             if (!File.Exists(F)) return;
-            foreach (var line in File.ReadAllLines(F))
+            var lines = File.ReadAllLines(F);
+            Remember = lines.Any(l => l.Trim() == "remember=1");
+            if (!Remember) return;
+            foreach (var line in lines)
             {
                 var p = line.Split('=');
                 if (p.Length != 2) continue;
@@ -72,6 +78,8 @@ public static class Settings
                 if (k == "instant_training") InstantTraining = v == "1";
                 if (k == "sure_craft") SureCraft = v == "1";
                 if (k == "new_cards") NewCards = v == "1";
+                if (k == "menu_w" && float.TryParse(v, System.Globalization.NumberStyles.Float, inv, out var mw)) MenuW = Math.Max(560, mw);
+                if (k == "menu_h" && float.TryParse(v, System.Globalization.NumberStyles.Float, inv, out var mh)) MenuH = Math.Max(300, mh);
             }
         }
         catch (Exception e) { Plugin.L.LogWarning("settings: " + e.Message); }
@@ -81,12 +89,15 @@ public static class Settings
     {
         try
         {
+            if (!Remember) { File.WriteAllLines(F, new[] { "remember=0" }); return; }
             File.WriteAllLines(F, new[]
             {
+                "remember=1",
                 "cattura_sicura=" + (SureCatch ? 1 : 0), "lost_percento=" + LostPercent, "scansione_automatica=" + (AutoScan ? 1 : 0),
                 "no_encounters=" + (NoEncounters ? 1 : 0), "always_escape=" + (AlwaysEscape ? 1 : 0), "exp_multiplier=" + ExpMultiplier,
                 "walk_speed=" + WalkSpeed.ToString(System.Globalization.CultureInfo.InvariantCulture), "battle_speed=" + BattleSpeed.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 "money_multiplier=" + MoneyMultiplier, "drop_multiplier=" + DropMultiplier, "instant_training=" + (InstantTraining ? 1 : 0), "sure_craft=" + (SureCraft ? 1 : 0), "new_cards=" + (NewCards ? 1 : 0),
+                "menu_w=" + ((int)MenuW), "menu_h=" + ((int)MenuH),
             });
         }
         catch (Exception e) { Plugin.L.LogWarning("settings: " + e.Message); }

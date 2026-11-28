@@ -3,14 +3,20 @@
 In-game mod menu for **LumenTale: Memories of Trey** (Steam), made as a BepInEx 6 IL2CPP plugin.
 Press **F9** to open and close it.
 
+The menu is one scrolling window with collapsible sections, in the style of REFramework (Monster Hunter Rise / Wilds),
+in a black / white / grey palette. Drag the bottom-right corner to resize it.
+
+**Every game start is vanilla**: all options are off and all multipliers are x1. Tick **Always remember my changes**
+at the top of the menu to keep your settings (and the window size) after restarting the game.
+
 The idea is quality of life, not breaking the game: everything goes through the game's own functions and data,
 so you never get impossible moves, abilities, types or test items.
 
 ## What's in it
 
-The menu has 6 tabs, grouped by context.
+The menu has 6 sections, grouped by context.
 
-| Tab | Options | How it stays "legal" |
+| Section | Options | How it stays "legal" |
 |---|---|---|
 | **Catching & Dex** | Sure catch (every Bilia catches); auto scan of the AniWiki; **always new cards** from card packs | Bilias are still used up; scanning uses the game's own `AniWikiInfo.Scan`; a duplicate card is swapped for one you don't have **from the same pool** (same pack, rarity slot and weights), Kickstarter pools untouched |
 | **World → Exploration** | Walking speed x1 / x1.5 / x2 / x3; turn wild encounters off | Only Trey, never in battle; with encounters off you can still start battles yourself, story and event animon always work |
@@ -18,11 +24,11 @@ The menu has 6 tabs, grouped by context.
 | **World → Spawns & Lost** | Lost chance 0-100%; pick which animon spawns (dex order); respawn the wild animon around you | Only animon found in the wild, at the zone's level |
 | **Battle** | Always escape; battle speed x1-x3; EXP x1-x10; money x1-x10 and item drops x1-x5 | Escape works like the "Way Out" ability, only where fleeing is allowed; battle speed only during battles; EXP, money and drops go through the game's own boost events (the same ones as the EXP / Money Boost / Drop Boost camp effects), level cap still applies, spending is never multiplied |
 | **Party** | Heal the whole party or one animon; levels, affection, innate points, ability, hidden type, moves | The game's own full heal; levels through real EXP; only what the species can have; only moves it can learn now |
-| **Inventory** | Money (+10,000 / +50,000 / +100,000); remove or add items; **add furniture** | Key/quest and test items are never listed; furniture goes to the Anispace furniture storage with the game's own `AddFurniture` |
+| **Inventory** | Money (+10,000 / +50,000 / +100,000); remove or add items; add furniture one by one or **x1 / x10 / x50 of every piece** | Key/quest and test items are never listed; furniture goes to the Anispace furniture storage with the game's own `AddFurniture` |
 | **Anispace** | Instant training; sure crafting; **unlock all recipes** | Training: the timer is brought to its last second and the game finishes it itself (no hook on the training timer); crafting is already instant in this game, sure crafting only makes the success rate 100%; recipes use `GameState.AddProject`, only real game projects |
 
 Changes apply right away. To keep them, save the game as usual.
-Settings are stored in `BepInEx\plugins\LumentaleModMenu\impostazioni.txt`. F10 writes a read-only diagnostic file (`diagnosi.txt`).
+Settings are stored in `BepInEx\plugins\LumentaleModMenu\impostazioni.txt` (only when "Always remember my changes" is on). F10 writes a read-only diagnostic file (`diagnosi.txt`).
 
 ## Install
 
@@ -45,7 +51,8 @@ Set `GameDir` in `src\LumentaleModMenu.csproj` if your game is installed somewhe
 
 ## Technical notes
 
-- The game strips `GUI.TextField` and `GUI.BeginScrollView`, so search and scrolling lists are drawn by hand.
+- The game strips `GUI.TextField` and `GUI.BeginScrollView`, so the scrolling window, collapsible sections, search boxes and lists are drawn by hand.
+- The game renders in linear colour space: UI colours are converted (`Color.linear`) so they look as intended.
 - While the menu is open the game's input maps are disabled, so clicks don't throw the Holoken.
 - Harmony hooks: catch rate and catch success, `GameEventMaster.OnExpGainCalculation` (EXP), `Battle.ProcessEscapeAction` (escape),
   `WildAnimonController.OnTriggerEnter` and the wild AI tasks `SeekPlayer` / `AttackPlayer` (encounters), `EntityController.get_SpeedMultiplier` (walking),

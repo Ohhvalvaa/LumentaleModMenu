@@ -85,6 +85,20 @@ public static class Furniture
         Info = $"{Catalog.Count} pieces of furniture ({skipped} excluded: test or without model)";
     }
 
+    /// Adds n of EVERY piece of furniture in the catalog.
+    public static string AddAll(int n)
+    {
+        var an = Player.Anispace;
+        if (an == null) return "Load a save first.";
+        if (Catalog == null) Load();
+        int ok = 0;
+        foreach (var e in Catalog)
+        {
+            try { if (an.AddFurniture(e.Data, n)) ok++; an.AddToPalette(e.Data); } catch { }
+        }
+        return $"Added x{n} of every piece of furniture ({ok}/{Catalog.Count}) to the Anispace storage.";
+    }
+
     public static int Amount(FurnitureData d) { try { return Player.Anispace?.GetTotalFurnitureAmount(d) ?? 0; } catch { return 0; } }
 
     public static string Add(Entry e, int n)
