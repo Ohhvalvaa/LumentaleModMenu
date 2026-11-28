@@ -173,7 +173,6 @@ public class Menu : MonoBehaviour
                 if (Header("Battle")) { indent += Indent; DrawBattle(); indent -= Indent; }
                 if (Header("Party")) { indent += Indent; DrawParty(); indent -= Indent; }
                 if (Header("Inventory")) { indent += Indent; DrawInventory(); indent -= Indent; }
-                if (Header("Anispace")) { indent += Indent; DrawAnispace(); indent -= Indent; }
             }
         }
         catch (Exception e) { status = "Error: " + e.Message; Plugin.L.LogError(e); }
@@ -451,6 +450,8 @@ public class Menu : MonoBehaviour
         if (party.Count == 0) { Text("Party is empty."); return; }
         partyIndex = Mathf.Clamp(partyIndex, 0, party.Count - 1);
         if (Button("Heal whole party", "game's full heal: HP, status, move uses")) status = Heal.Party();
+        if (Check("Instant Anispace training", Settings.InstantTraining, Training.Running > 0 ? $"{Training.Running} running now" : "normal result, finished by the game"))
+        { Settings.InstantTraining = !Settings.InstantTraining; Settings.Save(); status = Settings.InstantTraining ? "Trainings finish right away." : "Normal training time."; }
         // party selector: 3 per row
         for (int row = 0; row * 3 < party.Count; row++)
         {
@@ -538,6 +539,10 @@ public class Menu : MonoBehaviour
     {
         int m = Choice($"Money  {Money.Get():N0}", new[] { "+10,000", "+50,000", "+100,000" }, -1, 230, 100);
         if (m >= 0) status = Money.Add(new[] { 10_000, 50_000, 100_000 }[m]);
+        if (Check("Sure crafting", Settings.SureCraft, "materials used as usual"))
+        { Settings.SureCraft = !Settings.SureCraft; Settings.Save(); status = Settings.SureCraft ? "Crafting always succeeds." : "Normal crafting success rate."; }
+        if (Time.unscaledTime > recipeTime) { recipeCount = Recipes.Count(); recipeTime = Time.unscaledTime + 3f; }
+        if (Button("Unlock all recipes", $"known {recipeCount.known}/{recipeCount.total}")) { status = Recipes.UnlockAll(); recipeTime = 0; }
 
         if (Header("Inv/owned", "Items you have", true))
         {
@@ -599,18 +604,7 @@ public class Menu : MonoBehaviour
         Gap();
     }
 
-    // ================= ANISPACE =================
     (int known, int total) recipeCount; float recipeTime;
-    void DrawAnispace()
-    {
-        if (Check("Instant training", Settings.InstantTraining, Training.Running > 0 ? $"{Training.Running} running now" : "normal result, finished by the game"))
-        { Settings.InstantTraining = !Settings.InstantTraining; Settings.Save(); status = Settings.InstantTraining ? "Trainings finish right away." : "Normal training time."; }
-        if (Check("Sure crafting", Settings.SureCraft, "materials used as usual"))
-        { Settings.SureCraft = !Settings.SureCraft; Settings.Save(); status = Settings.SureCraft ? "Crafting always succeeds." : "Normal crafting success rate."; }
-        if (Time.unscaledTime > recipeTime) { recipeCount = Recipes.Count(); recipeTime = Time.unscaledTime + 3f; }
-        if (Button("Unlock all recipes", $"known {recipeCount.known}/{recipeCount.total}")) { status = Recipes.UnlockAll(); recipeTime = 0; }
-        Gap();
-    }
 
     static string Short(string s, int n) => s.Length <= n ? s : s.Substring(0, n - 1) + ".";
 }

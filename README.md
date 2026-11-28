@@ -14,7 +14,7 @@ so you never get impossible moves, abilities, types or test items.
 
 ## What's in it
 
-The menu has 6 sections, grouped by context.
+The menu has 5 sections, grouped by context.
 
 | Section | Options | How it stays "legal" |
 |---|---|---|
@@ -23,9 +23,8 @@ The menu has 6 sections, grouped by context.
 | **World → Time & weather** | Jump to the start of morning (06:00), day (10:00), evening (18:01) or night (21:01); pick the weather | Times are the game's own phase boundaries; only the weathers the current map can really have, until you leave the map |
 | **World → Spawns & Lost** | Lost chance 0-100%; pick which animon spawns (dex order); respawn the wild animon around you | Only animon found in the wild, at the zone's level |
 | **Battle** | Always escape; battle speed x1-x3; EXP x1-x10; money x1-x10 and item drops x1-x5 | Escape works like the "Way Out" ability, only where fleeing is allowed; battle speed only during battles; EXP, money and drops go through the game's own boost events (the same ones as the EXP / Money Boost / Drop Boost camp effects), level cap still applies, spending is never multiplied |
-| **Party** | Heal the whole party or one animon; levels, affection, innate points, ability, hidden type, moves | The game's own full heal; levels through real EXP; only what the species can have; only moves it can learn now |
-| **Inventory** | Money (+10,000 / +50,000 / +100,000); remove or add items; add furniture one by one or **x1 / x10 / x50 of every piece** | Key/quest and test items are never listed; furniture goes to the Anispace furniture storage with the game's own `AddFurniture` |
-| **Anispace** | Instant training; sure crafting; **unlock all recipes** | Training: the timer is brought to its last second and the game finishes it itself (no hook on the training timer); crafting is already instant in this game, sure crafting only makes the success rate 100%; recipes use `GameState.AddProject`, only real game projects |
+| **Party** | Heal the whole party or one animon; instant Anispace training; levels, affection, innate points, ability, hidden type, moves | The game's own full heal; levels through real EXP; only what the species can have; only moves it can learn now |
+| **Inventory** | Money (+10,000 / +50,000 / +100,000); sure crafting; unlock all recipes; remove or add items; add furniture one by one or **x1 / x10 / x50 of every piece** | Key/quest and test items are never listed; furniture goes to the Anispace furniture storage with the game's own `AddFurniture` |
 
 Changes apply right away. To keep them, save the game as usual.
 Settings are stored in `BepInEx\plugins\LumentaleModMenu\impostazioni.txt` (only when "Always remember my changes" is on). F10 writes a read-only diagnostic file (`diagnosi.txt`).
