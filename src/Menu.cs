@@ -22,7 +22,7 @@ public class Menu : MonoBehaviour
     bool prevCursorVisible; CursorLockMode prevLock;
 
     // Tabs grouped by context: what you catch, the world around you, battles, your animon, your stuff.
-    static readonly string[] Tabs = { "Catching & Dex", "World", "Battle", "Party", "Inventory" };
+    static readonly string[] Tabs = { "Catching & Dex", "World", "Battle", "Party", "Inventory", "Anispace" };
     int worldSub, teamSub, invSub;
     const float W = 980, H = 760;
 
@@ -45,12 +45,15 @@ public class Menu : MonoBehaviour
         }
         if (!open) searchFocus = false;
         if (open) wheel += Input.mouseScrollDelta.y;
+        try { BattleSpeed.Apply(); } catch { }
         if (Time.unscaledTime >= nextApply)
         {
             nextApply = Time.unscaledTime + 1f;
             if (open) BlockGame();
             try { World.Apply(); } catch (Exception e) { Plugin.L.LogWarning("spawn areas: " + e.Message); }
             try { WeatherCtl.Apply(); } catch (Exception e) { Plugin.L.LogWarning("weather: " + e.Message); }
+            try { Rewards.Apply(); } catch (Exception e) { Plugin.L.LogWarning("rewards: " + e.Message); }
+            try { if (InGame) Training.Apply(); } catch (Exception e) { Plugin.L.LogWarning("training: " + e.Message); }
             if (Settings.AutoScan && InGame && ++scanTick % 3 == 0) { try { Dex.AutoScan(); } catch (Exception e) { Plugin.L.LogWarning("dex: " + e.Message); } }
         }
     }
@@ -148,11 +151,12 @@ public class Menu : MonoBehaviour
                 case 2: DrawBattle(body); break;
                 case 3: DrawTeam(body); break;
                 case 4: DrawInventory(body); break;
+                case 5: DrawAnispace(body); break;
             }
         }
         catch (Exception e) { status = "Error: " + e.Message; Plugin.L.LogError(e); }
         GUI.Label(new Rect(50, H - 4, W - 40, 50), status, label);
-        if (tab >= 3) GUI.Label(new Rect(50, H - 26, W - 40, 22), "Changes apply right away: save the game as usual to keep them.", small);
+        if (tab == 3 || tab == 4) GUI.Label(new Rect(50, H - 26, W - 40, 22), "Changes apply right away: save the game as usual to keep them.", small);
     }
 
     // ================= CATCHING & DEX =================
@@ -172,10 +176,19 @@ public class Menu : MonoBehaviour
         y += 56;
         var wiki = Player.PlayerState?.AniWikiInfo;
         if (wiki != null) GUI.Label(new Rect(r.x, y, r.width, 30), $"Dex: seen {wiki.GetSeenAmount()}, caught {wiki.GetCaughtAmount()}, complete {wiki.GetCompleteAmount()}  -  scanned now: {Dex.Scanned}{(Dex.Last.Length > 0 ? " (last: " + Dex.Last + ")" : "")}", small);
+        y += 40;
+        GUI.Label(new Rect(r.x, y, r.width, 26), "Card packs", head); y += 28;
+        GUI.Label(new Rect(r.x, y, r.width, 44), "New cards: when a pack would give you a card you already have, you get one you don't have yet from the same pack and rarity slot. When that slot has nothing new left, duplicates come back as usual.", label); y += 50;
+        if (Toggle(new Rect(r.x, y, 300, 40), "Always new cards", Settings.NewCards))
+        { Settings.NewCards = !Settings.NewCards; Settings.Save(); status = Settings.NewCards ? "Packs give new cards first." : "Normal card packs."; }
+        if (Time.unscaledTime > cardTime) { cardCount = Cards.Count(); cardTime = Time.unscaledTime + 3f; }
+        GUI.Label(new Rect(r.x + 320, y + 10, 600, 26), $"Album: {cardCount.have}/{cardCount.total} cards  -  swapped for new ones this session: {Cards.Swapped}", small);
     }
+    (int have, int total) cardCount; float cardTime;
+
 
     // ================= WORLD =================
-    static readonly string[] WorldSubs = { "Wild encounters", "Time & weather", "Spawns & Lost" };
+    static readonly string[] WorldSubs = { "Exploration", "Time & weather", "Spawns & Lost" };
     void DrawWorld(Rect r)
     {
         float y = r.y;
@@ -189,6 +202,14 @@ public class Menu : MonoBehaviour
     void DrawEncounters(Rect r)
     {
         float y = r.y;
+        GUI.Label(new Rect(r.x, y, r.width, 26), "Walking speed", head); y += 28;
+        GUI.Label(new Rect(r.x, y, r.width, 26), $"Trey moves x{Settings.WalkSpeed:0.#} out of battle (other animon and people are not affected).", label); y += 30;
+        float[] ws = { 1f, 1.5f, 2f, 3f };
+        for (int i = 0; i < ws.Length; i++)
+            if (Btn(new Rect(r.x + i * 110, y, 100, 34), "x" + ws[i].ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), Mathf.Abs(Settings.WalkSpeed - ws[i]) < 0.01f))
+            { Settings.WalkSpeed = ws[i]; Settings.Save(); status = ws[i] <= 1f ? "Normal walking speed." : $"Walking speed x{ws[i]:0.#}."; }
+        y += 52;
+        GUI.Label(new Rect(r.x, y, r.width, 26), "Wild encounters", head); y += 28;
         GUI.Label(new Rect(r.x, y, r.width, 66), "Wild encounters off: wild animon stop chasing and attacking Trey, and touching them does not start a battle. You can still start a battle yourself with the Holoken or a Bilia. Story and event animon always work.", label); y += 72;
         if (Btn(new Rect(r.x, y, 330, 40), Settings.NoEncounters ? "Wild encounters: OFF" : "Wild encounters: normal", Settings.NoEncounters))
         { Settings.NoEncounters = !Settings.NoEncounters; Settings.Save(); status = Settings.NoEncounters ? "Wild animon leave you alone." : "Wild encounters back to normal."; }
@@ -268,19 +289,65 @@ public class Menu : MonoBehaviour
     void DrawBattle(Rect r)
     {
         float y = r.y;
-        GUI.Label(new Rect(r.x, y, r.width, 26), "Escape", head); y += 28;
-        GUI.Label(new Rect(r.x, y, r.width, 44), "Always escape: running away always works, but only in battles where the game lets you run (wild battles). Battles you cannot flee stay that way.", label); y += 50;
-        if (Toggle(new Rect(r.x, y, 300, 40), "Always escape", Settings.AlwaysEscape))
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        GUI.Label(new Rect(r.x, y, r.width, 26), "Escape", head); y += 26;
+        GUI.Label(new Rect(r.x, y, r.width, 26), "Running away always works, only in battles where the game lets you run (wild battles).", label); y += 28;
+        if (Toggle(new Rect(r.x, y, 300, 34), "Always escape", Settings.AlwaysEscape))
         { Settings.AlwaysEscape = !Settings.AlwaysEscape; Settings.Save(); status = Settings.AlwaysEscape ? "Escape always works." : "Escape back to normal."; }
-        GUI.Label(new Rect(r.x + 320, y + 10, 560, 26), $"Escape attempts this session: {Patches.EscapeCalls}, made sure by the mod: {Patches.EscapeHits}", small);
-        y += 70;
-        GUI.Label(new Rect(r.x, y, r.width, 26), "Experience", head); y += 28;
-        GUI.Label(new Rect(r.x, y, r.width, 44), $"EXP multiplier: x{Settings.ExpMultiplier}. Works like the game's own EXP boosts (camp effects); the story level cap still applies.", label); y += 50;
+        GUI.Label(new Rect(r.x + 320, y + 8, 560, 26), $"Escape attempts this session: {Patches.EscapeCalls}, made sure by the mod: {Patches.EscapeHits}", small);
+        y += 50;
+
+        GUI.Label(new Rect(r.x, y, r.width, 26), "Battle speed", head); y += 26;
+        GUI.Label(new Rect(r.x, y, r.width, 26), $"x{Settings.BattleSpeed.ToString("0.#", inv)}: speeds up animations and turns, only while a battle is on.", label);
+        GUI.Label(new Rect(r.x + 600, y + 30, 300, 24), $"game speed now: x{Time.timeScale.ToString("0.##", inv)}", small); y += 28;
+        float[] bs = { 1f, 1.5f, 2f, 3f };
+        for (int i = 0; i < bs.Length; i++)
+            if (Btn(new Rect(r.x + i * 110, y, 100, 32), "x" + bs[i].ToString("0.#", inv), Mathf.Abs(Settings.BattleSpeed - bs[i]) < 0.01f))
+            { Settings.BattleSpeed = bs[i]; Settings.Save(); status = bs[i] <= 1f ? "Normal battle speed." : $"Battle speed x{bs[i].ToString("0.#", inv)}."; }
+        y += 48;
+
+        GUI.Label(new Rect(r.x, y, r.width, 26), "Experience", head); y += 26;
+        GUI.Label(new Rect(r.x, y, r.width, 26), $"EXP x{Settings.ExpMultiplier}, like the game's own EXP boosts; the story level cap still applies.", label); y += 28;
         int[] mult = { 1, 2, 3, 5, 10 };
         for (int i = 0; i < mult.Length; i++)
-            if (Btn(new Rect(r.x + i * 110, y, 100, 34), "x" + mult[i], Settings.ExpMultiplier == mult[i])) { Settings.ExpMultiplier = mult[i]; Settings.Save(); status = mult[i] == 1 ? "Normal EXP." : $"EXP x{mult[i]}."; }
-        y += 44;
-        GUI.Label(new Rect(r.x, y, r.width, 26), $"EXP gains multiplied this session: {Patches.ExpHits}" + (Patches.LastExpBase >= 0 ? $" (last base gain {Patches.LastExpBase:0})" : ""), small);
+            if (Btn(new Rect(r.x + i * 110, y, 100, 32), "x" + mult[i], Settings.ExpMultiplier == mult[i])) { Settings.ExpMultiplier = mult[i]; Settings.Save(); status = mult[i] == 1 ? "Normal EXP." : $"EXP x{mult[i]}."; }
+        GUI.Label(new Rect(r.x + 570, y + 8, 330, 24), $"EXP gains multiplied: {Patches.ExpHits}", small);
+        y += 48;
+
+        GUI.Label(new Rect(r.x, y, r.width, 26), "Rewards", head); y += 26;
+        GUI.Label(new Rect(r.x, y, r.width, 26), "Same as the game's Money Boost and Drop Boost camp effects. Spending money is never multiplied.", label); y += 28;
+        GUI.Label(new Rect(r.x, y + 6, 120, 26), $"Money x{Settings.MoneyMultiplier}", label);
+        int[] mm = { 1, 2, 3, 5, 10 };
+        for (int i = 0; i < mm.Length; i++)
+            if (Btn(new Rect(r.x + 130 + i * 90, y, 82, 32), "x" + mm[i], Settings.MoneyMultiplier == mm[i])) { Settings.MoneyMultiplier = mm[i]; Settings.Save(); status = $"Money earned x{mm[i]}."; }
+        GUI.Label(new Rect(r.x + 600, y + 8, 300, 24), $"multiplied: {Rewards.MoneyHits}", small);
+        y += 40;
+        GUI.Label(new Rect(r.x, y + 6, 120, 26), $"Drops x{Settings.DropMultiplier}", label);
+        int[] dm = { 1, 2, 3, 5 };
+        for (int i = 0; i < dm.Length; i++)
+            if (Btn(new Rect(r.x + 130 + i * 90, y, 82, 32), "x" + dm[i], Settings.DropMultiplier == dm[i])) { Settings.DropMultiplier = dm[i]; Settings.Save(); status = $"Item drops x{dm[i]}."; }
+        GUI.Label(new Rect(r.x + 600, y + 8, 300, 24), $"multiplied: {Rewards.DropHits}", small);
+    }
+
+    // ================= ANISPACE & CRAFTING =================
+    (int known, int total) recipeCount; float recipeTime;
+    void DrawAnispace(Rect r)
+    {
+        float y = r.y;
+        GUI.Label(new Rect(r.x, y, r.width, 26), "Anispace training", head); y += 28;
+        GUI.Label(new Rect(r.x, y, r.width, 44), "Instant training: every training in the Anispace finishes right away. The game completes it with its own timer, so the animon gets exactly the normal training result.", label); y += 50;
+        if (Toggle(new Rect(r.x, y, 300, 40), "Instant training", Settings.InstantTraining))
+        { Settings.InstantTraining = !Settings.InstantTraining; Settings.Save(); status = Settings.InstantTraining ? "Trainings finish right away." : "Normal training time."; }
+        GUI.Label(new Rect(r.x + 320, y + 10, 560, 26), $"Trainings running now: {Training.Running}, sped up this session: {Training.Completed}", small);
+        y += 70;
+        GUI.Label(new Rect(r.x, y, r.width, 26), "Crafting", head); y += 28;
+        GUI.Label(new Rect(r.x, y, r.width, 44), "Crafting in LumenTale is already instant, but some projects can fail. Sure crafting: every project succeeds, materials are used as usual. Unlock all recipes: learns every recipe and design of the game.", label); y += 50;
+        if (Toggle(new Rect(r.x, y, 300, 40), "Sure crafting", Settings.SureCraft))
+        { Settings.SureCraft = !Settings.SureCraft; Settings.Save(); status = Settings.SureCraft ? "Crafting always succeeds." : "Normal crafting success rate."; }
+        if (Time.unscaledTime > recipeTime) { recipeCount = Recipes.Count(); recipeTime = Time.unscaledTime + 3f; }
+        if (Btn(new Rect(r.x, y + 56, 300, 40), "Unlock all recipes")) { status = Recipes.UnlockAll(); recipeTime = 0; }
+        GUI.Label(new Rect(r.x + 320, y + 66, 560, 26), $"Recipes and designs known: {recipeCount.known}/{recipeCount.total} (only real game projects)", small);
+        GUI.Label(new Rect(r.x + 320, y + 10, 560, 26), $"Crafts made sure this session: {Patches.CraftHits}" + (Patches.LastCraftRate >= 0 ? $" (last normal rate {Patches.LastCraftRate:0.##})" : ""), small);
     }
 
     // ----- paged list (Unity's scroll views are stripped from the game) -----
@@ -328,7 +395,7 @@ public class Menu : MonoBehaviour
     }
 
     // ================= INVENTORY =================
-    static readonly string[] InvSubs = { "Money", "Items you have", "Add items" };
+    static readonly string[] InvSubs = { "Money", "Items you have", "Add items", "Furniture" };
     List<(ItemData d, int n, string name)> bagRows; string bagKey; float bagTime;
     void DrawInventory(Rect r)
     {
@@ -337,8 +404,35 @@ public class Menu : MonoBehaviour
         invSub = SubTabs(ref y, r, InvSubs, invSub);
         if (invSub == 2 && before != 2 && Bag.Catalog == null) Bag.LoadCatalog();
         var body = new Rect(r.x, y, r.width, r.yMax - y);
-        if (invSub == 0) DrawMoney(body); else DrawBag(body, invSub == 1 ? 0 : 1);
+        if (invSub == 3 && Furniture.Catalog == null) Furniture.Load();
+        if (invSub == 0) DrawMoney(body); else if (invSub == 3) DrawFurniture(body); else DrawBag(body, invSub == 1 ? 0 : 1);
     }
+
+    void DrawFurniture(Rect r)
+    {
+        float y = r.y;
+        GUI.Label(new Rect(r.x, y + 2, 70, 28), "Search:", label);
+        SearchBox(new Rect(r.x + 70, y, 270, 28));
+        y += 36;
+        GUI.Label(new Rect(r.x, y, r.width, 24), "Real game furniture, added to the Anispace furniture storage (as if you bought it). Same name = colour/style variants. " + Furniture.Info, small);
+        y += 28;
+        var rows = Furniture.Catalog.Where(e => filter.Length == 0 || e.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+        var view = new Rect(r.x, y, r.width, r.yMax - y - 10);
+        var (first, last) = Page(view, rows.Count, 36);
+        for (int i = first; i < last; i++)
+        {
+            var e = rows[i];
+            float yy = view.y + (i - first) * 36;
+            GUI.Label(new Rect(view.x, yy + 5, 440, 28), e.Name, label);
+            if (e.Variant.Length > 0) GUI.Label(new Rect(view.x + 230, yy + 8, 220, 24), e.Variant, small);
+            if (Time.frameCount % 30 == 0 || !furnAmount.ContainsKey(e.Data.Pointer)) furnAmount[e.Data.Pointer] = Furniture.Amount(e.Data);
+            GUI.Label(new Rect(view.x + 450, yy + 7, 90, 28), $"x{furnAmount[e.Data.Pointer]}", small);
+            float x = view.x + 540;
+            if (Btn(new Rect(x, yy, 55, 30), "+1")) { status = Furniture.Add(e, 1); furnAmount.Remove(e.Data.Pointer); }
+            if (Btn(new Rect(x + 60, yy, 60, 30), "+5")) { status = Furniture.Add(e, 5); furnAmount.Remove(e.Data.Pointer); }
+        }
+    }
+    readonly Dictionary<IntPtr, int> furnAmount = new();
 
     void DrawMoney(Rect r)
     {

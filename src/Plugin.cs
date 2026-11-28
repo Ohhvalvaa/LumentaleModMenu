@@ -13,7 +13,7 @@ namespace LumenTaleMenu;
 [BepInPlugin("ohhvalvaa.lumentale.modmenu", "LumentaleModMenu", Version)]
 public class Plugin : BasePlugin
 {
-    public const string Version = "1.2.0";
+    public const string Version = "1.3.0";
     internal static ManualLogSource L;
     internal static string Folder;
 
@@ -39,6 +39,13 @@ public static class Settings
     public static bool NoEncounters;
     public static bool AlwaysEscape;
     public static int ExpMultiplier = 1;
+    public static float WalkSpeed = 1f;
+    public static float BattleSpeed = 1f;
+    public static int MoneyMultiplier = 1;
+    public static int DropMultiplier = 1;
+    public static bool InstantTraining;
+    public static bool SureCraft;
+    public static bool NewCards;
     static string F => Path.Combine(Plugin.Folder, "impostazioni.txt");
 
     public static void Load()
@@ -57,6 +64,14 @@ public static class Settings
                 if (k == "no_encounters") NoEncounters = v == "1";
                 if (k == "always_escape") AlwaysEscape = v == "1";
                 if (k == "exp_multiplier" && int.TryParse(v, out var m)) ExpMultiplier = Math.Max(1, Math.Min(10, m));
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                if (k == "walk_speed" && float.TryParse(v, System.Globalization.NumberStyles.Float, inv, out var ws)) WalkSpeed = Math.Max(1f, Math.Min(3f, ws));
+                if (k == "battle_speed" && float.TryParse(v, System.Globalization.NumberStyles.Float, inv, out var bs)) BattleSpeed = Math.Max(1f, Math.Min(3f, bs));
+                if (k == "money_multiplier" && int.TryParse(v, out var mm)) MoneyMultiplier = Math.Max(1, Math.Min(10, mm));
+                if (k == "drop_multiplier" && int.TryParse(v, out var dm)) DropMultiplier = Math.Max(1, Math.Min(5, dm));
+                if (k == "instant_training") InstantTraining = v == "1";
+                if (k == "sure_craft") SureCraft = v == "1";
+                if (k == "new_cards") NewCards = v == "1";
             }
         }
         catch (Exception e) { Plugin.L.LogWarning("settings: " + e.Message); }
@@ -70,6 +85,8 @@ public static class Settings
             {
                 "cattura_sicura=" + (SureCatch ? 1 : 0), "lost_percento=" + LostPercent, "scansione_automatica=" + (AutoScan ? 1 : 0),
                 "no_encounters=" + (NoEncounters ? 1 : 0), "always_escape=" + (AlwaysEscape ? 1 : 0), "exp_multiplier=" + ExpMultiplier,
+                "walk_speed=" + WalkSpeed.ToString(System.Globalization.CultureInfo.InvariantCulture), "battle_speed=" + BattleSpeed.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                "money_multiplier=" + MoneyMultiplier, "drop_multiplier=" + DropMultiplier, "instant_training=" + (InstantTraining ? 1 : 0), "sure_craft=" + (SureCraft ? 1 : 0), "new_cards=" + (NewCards ? 1 : 0),
             });
         }
         catch (Exception e) { Plugin.L.LogWarning("settings: " + e.Message); }
@@ -80,6 +97,7 @@ public static class Settings
 /// or skips the wild animon "chase / attack the player" behaviour.
 public static class Patches
 {
+    public static int CraftHits; public static float LastCraftRate = -1;
     public static int CatchHits, ExpHits, EscapeHits, EscapeEvents, EscapeCalls, BlockedContacts, BlockedChases;
     public static float LastEscapeChance = -1, LastExpBase = -1;
     public static readonly List<string> Installed = new();
@@ -96,6 +114,10 @@ public static class Patches
         n += Try(h, typeof(BehaviorDesigner.Runtime.Tasks.SeekPlayer), "OnStart", prefix: nameof(SeekStartPrefix));
         n += Try(h, typeof(BehaviorDesigner.Runtime.Tasks.SeekPlayer), "OnUpdate", prefix: nameof(SeekUpdatePrefix));
         n += Try(h, typeof(BehaviorDesigner.Runtime.Tasks.AttackPlayer), "OnStart", prefix: nameof(AttackStartPrefix));
+        n += Try(h, typeof(EntityController), "get_SpeedMultiplier", postfix: nameof(SpeedPostfix));
+        n += Try(h, typeof(CraftingProjectData), nameof(CraftingProjectData.GetSuccessRate), postfix: nameof(CraftRatePostfix));
+        n += Try(h, typeof(CardPoolData), nameof(CardPoolData.EvaluateCardByPoolAndWeight), postfix: nameof(CardPoolPostfix));
+        n += Try(h, typeof(CardPoolData), nameof(CardPoolData.EvaluateCardByDropInfo), postfix: nameof(CardDropPostfix));
         return n;
     }
 
@@ -225,4 +247,35 @@ public static class Patches
         BlockedChases++;
         return false;
     }
+
+    // ---------- movement ----------
+    /// Walking speed: only Trey (the player entity), never in battle, never other animon or NPCs.
+    public static void SpeedPostfix(EntityController __instance, ref float __result)
+    {
+        if (Settings.WalkSpeed <= 1.001f || __result <= 0 || float.IsNaN(__result)) return;
+        try
+        {
+            if (__instance == null || !__instance.IsTypeOfPlayer) return;
+            if (GameMaster.Instance != null && GameMaster.Instance.IsInBattle) return;
+        }
+        catch { return; }
+        __result *= Settings.WalkSpeed;
+    }
+
+    // ---------- crafting ----------
+    /// Sure crafting: the project's success rate becomes 100% (materials are still used as usual).
+    public static void CraftRatePostfix(ref float __result)
+    {
+        LastCraftRate = __result;
+        if (!Settings.SureCraft) return;
+        float full = __result > 1.0001f ? 100f : 1f; // percent or 0-1 scale
+        if (__result < full) { __result = full; CraftHits++; }
+    }
+
+    // ---------- card packs ----------
+    public static void CardPoolPostfix(CardPoolData __instance, Il2CppSystem.Collections.Generic.List<GameCardData> __0, Il2CppSystem.Collections.Generic.List<float> __1, ref GameCardData __result)
+        => Cards.AfterPoolPick(__instance, __0, __1, ref __result);
+
+    public static void CardDropPostfix(CardPoolData __instance, Il2CppSystem.Collections.Generic.List<CardPoolData.CardDropInfo> __0, ref GameCardData __result)
+        => Cards.AfterDropPick(__instance, __0, ref __result);
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 
 namespace LumenTaleMenu;
 
@@ -133,5 +134,95 @@ public static class Clock
         gs.DayTime = hour;   // the saved clock
         int mins = (int)Math.Round(hour * 60) % (24 * 60);
         return $"Clock set to {mins / 60:00}:{mins % 60:00}. The light changes in a few seconds.";
+    }
+}
+
+/// Money and drop multipliers: the game's own multiplier events (Player.OnBeforeChangeMoney / OnBeforeEvaluateDrops),
+/// the same ones the Money Boost and Drop Boost camp effects use. Spending money is never multiplied by the game's events.
+public static class Rewards
+{
+    static IntPtr hookedPlayer;
+    public static int MoneyHits, DropHits;
+
+    /// Called every second: (re)subscribes when a save is loaded (new Player instance).
+    public static void Apply()
+    {
+        var p = Player.Instance;
+        if (p == null || p.Pointer == hookedPlayer) return;
+        try
+        {
+            p.OnBeforeChangeMoney?.Add(1000, (Il2CppSystem.Action<MultiplierInfo>)(System.Action<MultiplierInfo>)OnMoney);
+            p.OnBeforeEvaluateDrops?.Add(1000, (Il2CppSystem.Action<MultiplierInfo>)(System.Action<MultiplierInfo>)OnDrops);
+            hookedPlayer = p.Pointer;
+            Plugin.L.LogInfo("rewards: multiplier events hooked");
+        }
+        catch (Exception e) { Plugin.L.LogWarning("rewards: " + e.Message); hookedPlayer = p.Pointer; }
+    }
+
+    static void OnMoney(MultiplierInfo info)
+    {
+        if (info == null || Settings.MoneyMultiplier <= 1) return;
+        info.Multiplier *= Settings.MoneyMultiplier; MoneyHits++;
+    }
+
+    static void OnDrops(MultiplierInfo info)
+    {
+        if (info == null || Settings.DropMultiplier <= 1) return;
+        info.Multiplier *= Settings.DropMultiplier; DropHits++;
+    }
+}
+
+/// Battle speed: speeds up the game clock only while a battle is on; never touches pauses or the game's own slow-motion.
+public static class BattleSpeed
+{
+    static float applied = 1f;
+    public static bool InBattle() { try { return GameMaster.Instance != null && GameMaster.Instance.IsInBattle; } catch { return false; } }
+
+    /// Called every frame.
+    public static void Apply()
+    {
+        bool battle = InBattle() && Settings.BattleSpeed > 1.001f;
+        float ts = Time.timeScale;
+        if (battle)
+        {
+            // only from normal speed (1) or our own value: a pause (0) or a game slow-motion is left alone
+            if (Mathf.Abs(ts - 1f) < 0.001f || Mathf.Abs(ts - applied) < 0.001f)
+            {
+                applied = Settings.BattleSpeed;
+                if (Mathf.Abs(ts - applied) > 0.001f) Time.timeScale = applied;
+            }
+        }
+        else if (applied > 1.001f)
+        {
+            if (Mathf.Abs(ts - applied) < 0.001f) Time.timeScale = 1f;
+            applied = 1f;
+        }
+    }
+}
+
+/// Instant Anispace training: data only (no hook: the game's DecreaseTime is too small to hook safely).
+/// Brings the timer of each running training to its last second, so the game's own tick completes it normally.
+public static class Training
+{
+    public static int Running, Completed;
+
+    public static void Apply()
+    {
+        Running = 0;
+        var an = Player.Anispace;
+        if (an == null) return;
+        foreach (var t in World.Each(an.FacilityDatas))
+        {
+            if (t == null) continue;
+            try
+            {
+                if (t.HeldAnimon == null || t.Claimed || t.Timeleft <= 0) continue;
+                Running++;
+                if (!Settings.InstantTraining || t.Timeleft <= 1) continue;
+                t.Timeleft = 1;
+                Completed++;
+            }
+            catch { }
+        }
     }
 }

@@ -8,17 +8,18 @@ so you never get impossible moves, abilities, types or test items.
 
 ## What's in it
 
-The menu has 5 tabs, grouped by context.
+The menu has 6 tabs, grouped by context.
 
 | Tab | Options | How it stays "legal" |
 |---|---|---|
-| **Catching & Dex** | Sure catch (every Bilia catches); auto scan of the AniWiki for animon you catch, evolve or own, plus every entry marked as caught | Bilias are still used up; scanning uses the game's own `AniWikiInfo.Scan` |
-| **World → Wild encounters** | Turn wild encounters off: wild animon stop chasing/attacking you and touching them doesn't start a battle | You can still start a battle yourself (Holoken / Bilia); story and event animon always work |
-| **World → Time & weather** | Jump to the start of morning (06:00), day (10:00), evening (18:01) or night (21:01); pick the weather | Times are the game's own phase boundaries; only the weathers the current map can really have are listed, and the choice ends when you leave the map |
-| **World → Spawns & Lost** | Lost chance 0-100%; pick which animon spawns (list in dex order); respawn the wild animon around you | Only animon that are found in the wild, at the zone's level |
-| **Battle** | Always escape; EXP multiplier x1 / x2 / x3 / x5 / x10 | Escape uses the same mechanism as the "Way Out" ability, only in battles you're allowed to flee; EXP goes through the game's own boost hook and the story level cap still applies |
-| **Party** | Heal the whole party or one animon; levels, affection, innate points, ability, hidden type, moves | The game's own full heal; levels through real EXP; innate points 0-species max; abilities and hidden types only from the species' list; only moves it can learn right now (`CanLearn`); luck is fixed by the game and not editable |
-| **Inventory** | Money (+10,000 / +50,000 / +100,000, max 9,999,999); remove or add items | Uses `Player.ChangeMoney`; key and quest items are never listed; no test/internal items; never above the bag maximum |
+| **Catching & Dex** | Sure catch (every Bilia catches); auto scan of the AniWiki; **always new cards** from card packs | Bilias are still used up; scanning uses the game's own `AniWikiInfo.Scan`; a duplicate card is swapped for one you don't have **from the same pool** (same pack, rarity slot and weights), Kickstarter pools untouched |
+| **World → Exploration** | Walking speed x1 / x1.5 / x2 / x3; turn wild encounters off | Only Trey, never in battle; with encounters off you can still start battles yourself, story and event animon always work |
+| **World → Time & weather** | Jump to the start of morning (06:00), day (10:00), evening (18:01) or night (21:01); pick the weather | Times are the game's own phase boundaries; only the weathers the current map can really have, until you leave the map |
+| **World → Spawns & Lost** | Lost chance 0-100%; pick which animon spawns (dex order); respawn the wild animon around you | Only animon found in the wild, at the zone's level |
+| **Battle** | Always escape; battle speed x1-x3; EXP x1-x10; money x1-x10 and item drops x1-x5 | Escape works like the "Way Out" ability, only where fleeing is allowed; battle speed only during battles; EXP, money and drops go through the game's own boost events (the same ones as the EXP / Money Boost / Drop Boost camp effects), level cap still applies, spending is never multiplied |
+| **Party** | Heal the whole party or one animon; levels, affection, innate points, ability, hidden type, moves | The game's own full heal; levels through real EXP; only what the species can have; only moves it can learn now |
+| **Inventory** | Money (+10,000 / +50,000 / +100,000); remove or add items; **add furniture** | Key/quest and test items are never listed; furniture goes to the Anispace furniture storage with the game's own `AddFurniture` |
+| **Anispace** | Instant training; sure crafting; **unlock all recipes** | Training: the timer is brought to its last second and the game finishes it itself (no hook on the training timer); crafting is already instant in this game, sure crafting only makes the success rate 100%; recipes use `GameState.AddProject`, only real game projects |
 
 Changes apply right away. To keep them, save the game as usual.
 Settings are stored in `BepInEx\plugins\LumentaleModMenu\impostazioni.txt`. F10 writes a read-only diagnostic file (`diagnosi.txt`).
@@ -47,7 +48,10 @@ Set `GameDir` in `src\LumentaleModMenu.csproj` if your game is installed somewhe
 - The game strips `GUI.TextField` and `GUI.BeginScrollView`, so search and scrolling lists are drawn by hand.
 - While the menu is open the game's input maps are disabled, so clicks don't throw the Holoken.
 - Harmony hooks: catch rate and catch success, `GameEventMaster.OnExpGainCalculation` (EXP), `Battle.ProcessEscapeAction` (escape),
-  `WildAnimonController.OnTriggerEnter` and the wild AI tasks `SeekPlayer` / `AttackPlayer` (encounters). Everything else only changes data.
+  `WildAnimonController.OnTriggerEnter` and the wild AI tasks `SeekPlayer` / `AttackPlayer` (encounters), `EntityController.get_SpeedMultiplier` (walking),
+  `CraftingProjectData.GetSuccessRate` (crafting), `CardPoolData.EvaluateCardByPoolAndWeight` / `EvaluateCardByDropInfo` (card packs).
+  Money and drops use the game's `Player.OnBeforeChangeMoney` / `OnBeforeEvaluateDrops` multiplier events. Everything else only changes data.
+- `TrainingFacilityData.DecreaseTime` is deliberately NOT hooked: it is too small to hook safely and crashes the game.
 - The live clock is `DaylightController.DayTime` (hours 0-24); `GameState.DayTime` is the saved one.
 - Tested on the Steam build 25758599 (v1.0.1.2.1373). A game update can break it.
 
