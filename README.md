@@ -1,4 +1,4 @@
-# LumenTale Menu
+# LumentaleModMenu
 
 Menu in gioco per **LumenTale: Memories of Trey** (Steam), plugin BepInEx 6 IL2CPP.
 Si apre e chiude con **F9**, come gli overlay di MH. Tutto resta **entro le regole del gioco**:
@@ -14,13 +14,13 @@ usa le funzioni e i dati del gioco stesso, niente mosse/abilita'/tipi impossibil
 | Squadra | Livelli, affetto, punti innati, abilita', tipo nascosto, mosse | Livelli con l'esperienza del gioco (limite della storia); punti innati 0-max della specie; affetto max 100; abilita' e tipi nascosti solo tra quelli della specie; mosse solo quelle imparabili ora (`CanLearn`); la fortuna non si tocca (fissa nel gioco) |
 
 Le modifiche valgono subito; per tenerle si salva la partita come sempre.
-Impostazioni in `BepInEx\plugins\LumenTaleMenu\impostazioni.txt`. F10 scrive una diagnosi (sola lettura) in `diagnosi.txt`.
+Impostazioni in `BepInEx\plugins\LumentaleModMenu\impostazioni.txt`. F10 scrive una diagnosi (sola lettura) in `diagnosi.txt`.
 
 ## Installazione
 
 1. BepInEx Unity IL2CPP win-x64 6.0.0-be.755 (builds.bepinex.dev) scompattato nella cartella del gioco.
    Primo avvio lento (genera le librerie interop). Smart App Control deve essere spento (BepInEx non e' firmato).
-2. `LumenTaleMenu.dll` (dalla Release) in `BepInEx\plugins\`.
+2. `LumentaleModMenu.dll` (dalla Release) in `BepInEx\plugins\`.
 
 ## Compilare
 

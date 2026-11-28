@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace LumenTaleMenu;
 
-[BepInPlugin("ohhvalvaa.lumentale.menu", "LumenTale Menu", "1.0.0")]
+[BepInPlugin("ohhvalvaa.lumentale.modmenu", "LumentaleModMenu", "1.0.0")]
 public class Plugin : BasePlugin
 {
     internal static ManualLogSource L;
@@ -19,13 +19,13 @@ public class Plugin : BasePlugin
     public override void Load()
     {
         L = Log;
-        Folder = Path.Combine(Paths.PluginPath, "LumenTaleMenu");
+        Folder = Path.Combine(Paths.PluginPath, "LumentaleModMenu");
         Directory.CreateDirectory(Folder);
         Settings.Load();
         var h = new Harmony("ohhvalvaa.lumentale.menu");
         int n = CatchPatches.Install(h);
         AddComponent<Menu>();
-        L.LogInfo($"LumenTale Menu 1.0.0 pronto (F9). Agganci cattura: {n}");
+        L.LogInfo($"LumentaleModMenu 1.0.0 pronto (F9). Agganci cattura: {n}");
     }
 }
 

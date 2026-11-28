@@ -117,7 +117,7 @@ public class Menu : MonoBehaviour
         GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1));
         var area = new Rect(30, 30, W, H);
         GUI.Box(area, "", box);
-        GUI.Label(new Rect(50, 40, 600, 30), "LumenTale Menu", title);
+        GUI.Label(new Rect(50, 40, 600, 30), "Lumentale Mod Menu", title);
         GUI.Label(new Rect(W - 260, 46, 260, 24), "F9 chiudi - tutto entro le regole", small);
         for (int i = 0; i < Tabs.Length; i++)
             if (GUI.Button(new Rect(50 + i * 235, 80, 225, 36), Tabs[i], tab == i ? tabOn : tabOff)) { tab = i; offset = 0; filter = ""; }
