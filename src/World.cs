@@ -90,38 +90,35 @@ public static class World
         AreasTouched = touched;
     }
 
-    /// Every animon of the game's dex (the AniWiki list, all its forms: 157) plus any form that the game spawns on a map.
-    /// Boss-fight forms (only "seen" in a boss battle, not in the dex list) stay out.
+    /// The regional forms (north/south variants): the only forms that count as separate dex animon.
+    public static readonly string[] Regional = { "Felicis", "Furor", "Mestus", "Horrens", "Sereum" };
+    static bool IsRegional(FormData f) { var n = Names.Safe(() => f.FormName).Trim(); return Regional.Any(r => r.Equals(n, StringComparison.OrdinalIgnoreCase)); }
+
+    /// The game's dex (AniWiki species list): one entry per species, using its first dex form,
+    /// except species with regional forms, which get one entry per regional form.
+    /// Ability/mode/colour forms (Veveso essences, Minube nebulas, Mestus Sunbathed...), boss forms and Eterjian stay out.
     public static List<FormData> Spawnable()
     {
         var res = new List<FormData>();
         var db = FormDatabase.LoadFromAsset();
-        if (db == null) return res;
-        var dex = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        try { var g = Player.PlayerState?.AniWikiInfo?.AniwikiGUIDs; if (g != null) foreach (var s in g) if (!string.IsNullOrEmpty(s)) dex.Add(s); } catch { }
-        try
+        AniWikiListData list = null;
+        try { var lists = UnityEngine.Resources.FindObjectsOfTypeAll<AniWikiListData>(); list = lists?.Length > 0 ? lists.OrderByDescending(l => l.Species?.Count ?? 0).First() : null; } catch { }
+        if (list == null) return res;
+        var dexForms = new List<FormData>();
+        foreach (var f in Each(list.Forms)) if (f != null && f.ParentData != null) dexForms.Add(f);
+        foreach (var sp in Each(list.Species))
         {
-            foreach (var l in UnityEngine.Resources.FindObjectsOfTypeAll<AniWikiListData>())
-                foreach (var f in Each(l?.Forms)) if (f != null) { var g = Names.Safe(() => f._guid); if (g != "") dex.Add(g); }
+            if (sp == null) continue;
+            var forms = dexForms.Where(f => f.ParentData.Pointer == sp.Pointer).ToList();
+            if (forms.Count == 0 && db != null) foreach (var f in Each(db.Collection)) if (f != null && f.ParentData != null && f.ParentData.Pointer == sp.Pointer) forms.Add(f);
+            var regional = forms.Where(IsRegional).ToList();
+            if (regional.Count > 0) res.AddRange(regional);
+            else if (forms.Count > 0) res.Add(forms.FirstOrDefault(f => { var n = Names.Safe(() => f.FormName); return n == "" || n.IndexOf("Base Form", StringComparison.OrdinalIgnoreCase) >= 0; }) ?? forms[0]);
         }
-        catch { }
-        foreach (var f in Each(db.Collection))
-        {
-            if (f == null) continue;
-            try
-            {
-                if (f.ParentData == null) continue;
-                var guid = Names.Safe(() => f._guid);
-                bool inDex = guid != "" && dex.Contains(guid);
-                bool onMap = f.SpawnMaps != null && f.SpawnMaps.Count > 0 && !f.IsForbiddenToSpawn();
-                if (!inDex && !onMap) continue;
-                if (string.IsNullOrWhiteSpace(Names.Form(f))) continue;
-                if (Names.LooksLikeTest(Names.Form(f)) || Names.LooksLikeTest(f.name)) continue;
-                res.Add(f);
-            }
-            catch { }
-        }
-        return res.GroupBy(f => f.Pointer).Select(g => g.First()).OrderBy(Dex).ThenBy(Names.Form).ToList();
+        res = res.Where(f => !string.IsNullOrWhiteSpace(Names.Form(f)) && !Names.LooksLikeTest(Names.Form(f))).GroupBy(f => f.Pointer).Select(g => g.First()).ToList();
+        int species = res.Select(f => f.ParentData.Pointer).Distinct().Count();
+        Plugin.L.LogInfo($"spawn list: {species} species, {res.Count} entries: " + string.Join(", ", res.Select(Names.Form)));
+        return res;
     }
     /// Numero del dex (SpeciesID della specie); senza numero vanno in fondo.
     public static int Dex(FormData f) { int n = LumenTaleMenu.Dex.Number(f); return n > 0 ? n : 99999; }

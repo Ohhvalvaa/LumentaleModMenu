@@ -13,7 +13,7 @@ namespace LumenTaleMenu;
 [BepInPlugin("ohhvalvaa.lumentale.modmenu", "LumentaleModMenu", Version)]
 public class Plugin : BasePlugin
 {
-    public const string Version = "1.6.0";
+    public const string Version = "1.6.1";
     internal static ManualLogSource L;
     internal static string Folder;
 

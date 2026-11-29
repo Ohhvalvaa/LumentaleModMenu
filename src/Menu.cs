@@ -453,10 +453,10 @@ public class Menu : MonoBehaviour
         if (Header("World/spawn", "Spawn an animon" + (World.ForcedForm != null ? "  (" + World.ForcedName + ")" : ""), true))
         {
             indent += Indent;
-            Text($"All {spawnList?.Count.ToString() ?? ""} animon of the dex, at the zone's level. Resets when the game restarts.", true);
+            Text($"The {spawnList?.Select(x => x.f.ParentData.Pointer).Distinct().Count().ToString() ?? ""} animon of the dex (regional forms apart), at the zone's level. Resets when the game restarts.", true);
             if (World.ForcedForm != null && Button("Back to normal spawns")) { World.ForcedForm = null; World.ForcedName = ""; World.Apply(); status = "Normal spawns."; }
             Search("spawn");
-            spawnList ??= World.Spawnable().Select(f => { int d = World.Dex(f); var n = Names.Form(f); return (f, n, (d < 99999 ? "#" + d.ToString("000") : "#---") + "  " + n); }).ToList();
+            if (spawnList == null) { var sp = new List<IntPtr>(); spawnList = World.Spawnable().Select(f => { var p = f.ParentData.Pointer; if (!sp.Contains(p)) sp.Add(p); int d = sp.IndexOf(p) + 1; var n = Names.Form(f); return (f, n, "#" + d.ToString("000") + "  " + n); }).ToList(); }
             var list = spawnList.Where(x => Match("spawn", x.name)).ToList();
             List("spawn", list.Count, 8, (k, rr) =>
             {
