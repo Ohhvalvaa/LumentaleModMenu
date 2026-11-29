@@ -4,27 +4,29 @@ In-game mod menu for **LumenTale: Memories of Trey** (Steam), made as a BepInEx 
 Press **F9** to open and close it.
 
 The menu is one scrolling window with collapsible sections, in the style of REFramework (Monster Hunter Rise / Wilds),
-in a black / white / grey palette. Drag the bottom-right corner to resize it.
+in a black / white / grey palette. Drag the bottom-right corner to resize it. **Font size** at the top (`<` / `>`, 10-28, 16 = normal)
+makes everything inside bigger or smaller while the window keeps its size. Checkboxes show a white check when on and a grey X when off.
 
 **Every game start is vanilla**: all options are off and all multipliers are x1. Tick **Always remember my changes**
-at the top of the menu to keep your settings (and the window size) after restarting the game.
+at the top of the menu to keep your settings (and the window and font size) after restarting the game.
 
 The idea is quality of life, not breaking the game: everything goes through the game's own functions and data,
 so you never get impossible moves, abilities, types or test items.
 
 ## What's in it
 
-The menu has 5 sections, grouped by context.
+The menu has 6 sections, grouped by context.
 
 | Section | Options | How it stays "legal" |
 |---|---|---|
 | **Catching & Dex** | Sure catch (every Bilia catches); auto scan of the AniWiki; **always new cards** from card packs | Bilias are still used up; scanning uses the game's own `AniWikiInfo.Scan`; a duplicate card is swapped for one you don't have **from the same pool** (same pack, rarity slot and weights), Kickstarter pools untouched |
 | **World → Exploration** | Walking speed x1 / x1.5 / x2 / x3; turn wild encounters off | Only Trey, never in battle; with encounters off you can still start battles yourself, story and event animon always work |
 | **World → Time & weather** | Jump to the start of morning (06:00), day (10:00), evening (18:01) or night (21:01); pick the weather | Times are the game's own phase boundaries; only the weathers the current map can really have, until you leave the map |
-| **World → Spawns & Lost** | Lost chance 0-100%; pick which animon spawns (dex order); respawn the wild animon around you | Only animon found in the wild, at the zone's level |
+| **World → Spawns & Lost** | Lost chance: Game (the normal chance, untouched) or 5-100%; pick which animon spawns (dex order); respawn the wild animon around you | Only animon found in the wild, at the zone's level |
 | **Battle** | Always escape; battle speed x1-x3; EXP x1-x10; money x1-x10 and item drops x1-x5 | Escape works like the "Way Out" ability, only where fleeing is allowed; battle speed only during battles; EXP, money and drops go through the game's own boost events (the same ones as the EXP / Money Boost / Drop Boost camp effects), level cap still applies, spending is never multiplied |
-| **Party** | Heal the whole party or one animon; instant Anispace training; levels, affection, innate points, ability, hidden type, moves | The game's own full heal; levels through real EXP; only what the species can have; only moves it can learn now |
-| **Inventory** | Money (+10,000 / +50,000 / +100,000); sure crafting; unlock all recipes; remove or add items; add furniture one by one or **x1 / x10 / x50 of every piece** | Key/quest and test items are never listed; furniture goes to the Anispace furniture storage with the game's own `AddFurniture` |
+| **Party** | Heal the whole party or one animon; instant Anispace training; levels (+1 / +5 / +10, also past the story level cap, up to 100), affection, innate points, ability, hidden type, moves | The game's own full heal; levels through real EXP (moves and evolutions as usual); only what the species can have; only moves it can learn now |
+| **Inventory** | Money (+10,000 / +50,000 / +100,000); sure crafting; unlock all recipes; add items; add furniture one by one or **x1 / x10 / x50 of every piece** | Key/quest and test items are never listed; furniture goes to the Anispace furniture storage with the game's own `AddFurniture` |
+| **Trophies** | List of the trophies you don't have yet (with how to get them and the progress), search, **Unlock** with a confirm click | Uses the game's own `AchievementManager`, so the game saves them and sends them to Steam; trophies cut from the game are not listed |
 
 Changes apply right away. To keep them, save the game as usual.
 Settings are stored in `BepInEx\plugins\LumentaleModMenu\impostazioni.txt` (only when "Always remember my changes" is on). F10 writes a read-only diagnostic file (`diagnosi.txt`).

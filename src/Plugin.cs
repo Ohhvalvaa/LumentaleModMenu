@@ -13,7 +13,7 @@ namespace LumenTaleMenu;
 [BepInPlugin("ohhvalvaa.lumentale.modmenu", "LumentaleModMenu", Version)]
 public class Plugin : BasePlugin
 {
-    public const string Version = "1.4.1";
+    public const string Version = "1.5.0";
     internal static ManualLogSource L;
     internal static string Folder;
 
@@ -39,6 +39,8 @@ public static class Settings
     /// When off (default) every game start is vanilla: nothing is loaded from the file.
     public static bool Remember;
     public static float MenuW = 700, MenuH = 1000;
+    public const int FontMin = 10, FontMax = 28;
+    public static int FontSize = 16;
     public static bool NoEncounters;
     public static bool AlwaysEscape;
     public static int ExpMultiplier = 1;
@@ -79,6 +81,7 @@ public static class Settings
                 if (k == "sure_craft") SureCraft = v == "1";
                 if (k == "new_cards") NewCards = v == "1";
                 if (k == "menu_w" && float.TryParse(v, System.Globalization.NumberStyles.Float, inv, out var mw)) MenuW = Math.Max(560, mw);
+                if (k == "font_size" && int.TryParse(v, out var fs)) FontSize = Math.Max(FontMin, Math.Min(FontMax, fs));
                 if (k == "menu_h" && float.TryParse(v, System.Globalization.NumberStyles.Float, inv, out var mh)) MenuH = Math.Max(300, mh);
             }
         }
@@ -97,7 +100,7 @@ public static class Settings
                 "no_encounters=" + (NoEncounters ? 1 : 0), "always_escape=" + (AlwaysEscape ? 1 : 0), "exp_multiplier=" + ExpMultiplier,
                 "walk_speed=" + WalkSpeed.ToString(System.Globalization.CultureInfo.InvariantCulture), "battle_speed=" + BattleSpeed.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 "money_multiplier=" + MoneyMultiplier, "drop_multiplier=" + DropMultiplier, "instant_training=" + (InstantTraining ? 1 : 0), "sure_craft=" + (SureCraft ? 1 : 0), "new_cards=" + (NewCards ? 1 : 0),
-                "menu_w=" + ((int)MenuW), "menu_h=" + ((int)MenuH),
+                "menu_w=" + ((int)MenuW), "menu_h=" + ((int)MenuH), "font_size=" + FontSize,
             });
         }
         catch (Exception e) { Plugin.L.LogWarning("settings: " + e.Message); }

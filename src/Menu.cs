@@ -87,7 +87,7 @@ public class Menu : MonoBehaviour
 
     // ================= style (ImGui dark, like REFramework) =================
     GUIStyle sWin, sTitle, sText, sDim, sBold, sHead, sHead2, sBtn, sBtnOn, sFrame, sCheck, sNone, sBar, sThumb;
-    Texture2D tLine;
+    Texture2D tLine, tTick, tCross;
     static Color C(float r, float g, float b, float a = 1f) => new(r, g, b, a);
     // the game renders in linear colour space: convert so the colours look like the ImGui ones
     static Texture2D Tex(Color c) { var t = new Texture2D(1, 1); t.SetPixel(0, 0, c.linear); t.Apply(); t.hideFlags = HideFlags.HideAndDontSave; return t; }
@@ -116,7 +116,7 @@ public class Menu : MonoBehaviour
         sNone = new GUIStyle();
         sBar = Fill(new GUIStyle(GUI.skin.box), C(0.02f, 0.02f, 0.02f, 0.6f));
         sThumb = Fill(new GUIStyle(GUI.skin.box), C(0.31f, 0.31f, 0.31f), C(0.41f, 0.41f, 0.41f));
-        tLine = Tex(C(1, 1, 1, 0.07f));
+        tLine = Tex(C(1, 1, 1, 0.07f)); tTick = Tex(C(1, 1, 1)); tCross = Tex(C(0.55f, 0.55f, 0.55f));
     }
 
     // ================= layout engine =================
@@ -124,6 +124,25 @@ public class Menu : MonoBehaviour
     float WinW => Settings.MenuW;
     float WinH => Settings.MenuH;
     bool resizing;
+    static float Scale => Mathf.Max(1f, Screen.height / 1080f);
+    /// Size of the inside of the window, like REFramework's font size: 16 = normal. The window itself never changes.
+    float Zoom => Settings.FontSize / 16f;
+    Rect outer;
+
+    void FontSizeRow()
+    {
+        var r = Next(RowH);
+        if (!Shown(r)) return;
+        GUI.Label(new Rect(r.x, r.y, 150, r.height), "Font size", sText);
+        int v = Settings.FontSize, nv = v;
+        if (GUI.Button(new Rect(r.x + 150, r.y + 1, 30, r.height - 2), "<", sBtn)) nv = v - 1;
+        GUI.Box(new Rect(r.x + 184, r.y + 1, 50, r.height - 2), "", sFrame);
+        GUI.Label(new Rect(r.x + 184, r.y, 50, r.height), v.ToString(), new GUIStyle(sBold) { alignment = TextAnchor.MiddleCenter });
+        if (GUI.Button(new Rect(r.x + 238, r.y + 1, 30, r.height - 2), ">", sBtn)) nv = v + 1;
+        GUI.Label(new Rect(r.x + 278, r.y, r.width - 278, r.height), $"({Settings.FontMin}-{Settings.FontMax}, 16 = normal; the window keeps its size)", sDim);
+        nv = Math.Max(Settings.FontMin, Math.Min(Settings.FontMax, nv));
+        if (nv != v) { Settings.FontSize = nv; Settings.Save(); status = $"Font size {nv}."; }
+    }
     float cy, indent, scroll, contentH;
     Rect view;
     float wheel;
@@ -138,7 +157,7 @@ public class Menu : MonoBehaviour
     {
         if (!open) return;
         Styles();
-        float scale = Mathf.Max(1f, Screen.height / 1080f);
+        float scale = Scale;
         // the window always fits the screen
         float maxH = Screen.height / scale - WinY - 10;
         if (Settings.MenuH > maxH) Settings.MenuH = Math.Max(300, maxH);
@@ -147,14 +166,19 @@ public class Menu : MonoBehaviour
         GUI.Label(new Rect(WinX, WinY, WinW, 32), "LumentaleModMenu", sTitle);
         GUI.Label(new Rect(WinX + WinW - 210, WinY, 200, 32), $"v{Plugin.Version}  ·  F9 close", new GUIStyle(sDim) { alignment = TextAnchor.MiddleRight });
 
-        view = new Rect(WinX + Pad, WinY + 40, WinW - Pad * 2 - ScrollW - 4, WinH - 40 - 64);
+        outer = new Rect(WinX + Pad, WinY + 40, WinW - Pad * 2 - ScrollW - 4, WinH - 40 - 64);
+        float z = Zoom;
+        // the inside is drawn zoomed around the top-left corner of the content area
+        var baseM = GUI.matrix;
+        GUI.matrix = baseM * Matrix4x4.TRS(new Vector3(outer.x, outer.y, 0), Quaternion.identity, new Vector3(z, z, 1)) * Matrix4x4.TRS(new Vector3(-outer.x, -outer.y, 0), Quaternion.identity, Vector3.one);
+        view = new Rect(outer.x, outer.y, outer.width / z, outer.height / z);
         // mouse wheel: the list under the mouse scrolls, otherwise the whole window
         var ev = Event.current;
         if (ev.type == EventType.Repaint && wheel != 0)
         {
             var hit = listAreas.FirstOrDefault(a => a.r.Contains(ev.mousePosition));
             if (hit.id != null) listOffset[hit.id] = Math.Max(0, Off(hit.id) - (int)Math.Round(wheel) * 3);
-            else scroll -= wheel * 40;
+            else scroll -= wheel * 40 / z;
             wheel = 0;
         }
         listAreas.Clear();
@@ -165,6 +189,7 @@ public class Menu : MonoBehaviour
             if (!InGame) Text("Load a save to use the menu.");
             else
             {
+                FontSizeRow();
                 if (Check("Always remember my changes", Settings.Remember, Settings.Remember ? "kept after restarting the game" : "off: every game start is vanilla"))
                 { Settings.Remember = !Settings.Remember; Settings.Save(); status = Settings.Remember ? "Your settings will be kept after restarting the game." : "Settings are forgotten when the game closes: next start is vanilla."; }
                 Sep();
@@ -173,11 +198,13 @@ public class Menu : MonoBehaviour
                 if (Header("Battle")) { indent += Indent; DrawBattle(); indent -= Indent; }
                 if (Header("Party")) { indent += Indent; DrawParty(); indent -= Indent; }
                 if (Header("Inventory")) { indent += Indent; DrawInventory(); indent -= Indent; }
+                if (Header("Trophies")) { indent += Indent; DrawTrophies(); indent -= Indent; }
             }
         }
         catch (Exception e) { status = "Error: " + e.Message; Plugin.L.LogError(e); }
         contentH = cy;
-        DrawScrollbar();
+        GUI.matrix = baseM;
+        DrawScrollbar(z);
         // footer
         float fy = WinY + WinH - 58;
         GUI.DrawTexture(new Rect(WinX + Pad, fy, WinW - Pad * 2, 1), tLine);
@@ -196,7 +223,7 @@ public class Menu : MonoBehaviour
         if (ev.type == EventType.MouseDown && grip.Contains(ev.mousePosition)) { resizing = true; ev.Use(); }
         if (resizing && ev.type == EventType.MouseDrag)
         {
-            float scale = Mathf.Max(1f, Screen.height / 1080f);
+            float scale = Scale;
             Settings.MenuW = Mathf.Clamp(ev.mousePosition.x - WinX + 9, 560, Screen.width / scale - WinX - 10);
             Settings.MenuH = Mathf.Clamp(ev.mousePosition.y - WinY + 9, 300, Screen.height / scale - WinY - 10);
             ev.Use();
@@ -205,10 +232,10 @@ public class Menu : MonoBehaviour
     }
 
     bool draggingBar;
-    void DrawScrollbar()
+    void DrawScrollbar(float z)
     {
         if (contentH <= view.height) { scroll = 0; return; }
-        var track = new Rect(view.xMax + 4, view.y, ScrollW, view.height);
+        var track = new Rect(outer.xMax + 4, outer.y, ScrollW, outer.height);
         GUI.Box(track, "", sBar);
         float th = Mathf.Max(30, track.height * view.height / contentH);
         float max = contentH - view.height;
@@ -256,11 +283,35 @@ public class Menu : MonoBehaviour
         if (!Shown(r)) return false;
         var box = new Rect(r.x, r.y + 4, 20, 20);
         GUI.Box(box, "", sFrame);
-        if (value) GUI.Box(new Rect(box.x + 4, box.y + 4, 12, 12), "", sCheck);
+        Mark(box, value);
         float lw = sText.CalcSize(new GUIContent(label)).x;
         GUI.Label(new Rect(r.x + 30, r.y, lw + 4, r.height), label, sText);
         if (!string.IsNullOrEmpty(info)) GUI.Label(new Rect(r.x + 30 + lw + 8, r.y, r.width - lw - 38, r.height), "(" + info + ")", sDim);
         return GUI.Button(new Rect(r.x, r.y, 30 + lw + 8, r.height), "", sNone);
+    }
+
+    /// White check mark when on, grey X when off (drawn with rotated bars: no font glyph needed).
+    void Mark(Rect b, bool on)
+    {
+        if (on)
+        {
+            Line(new Vector2(b.x + 4, b.y + 10), new Vector2(b.x + 8.5f, b.y + 15), 3f, tTick);
+            Line(new Vector2(b.x + 7.5f, b.y + 15), new Vector2(b.x + 16.5f, b.y + 4.5f), 3f, tTick);
+        }
+        else
+        {
+            Line(new Vector2(b.x + 5.5f, b.y + 5.5f), new Vector2(b.x + 14.5f, b.y + 14.5f), 2f, tCross);
+            Line(new Vector2(b.x + 14.5f, b.y + 5.5f), new Vector2(b.x + 5.5f, b.y + 14.5f), 2f, tCross);
+        }
+    }
+
+    void Line(Vector2 a, Vector2 b, float w, Texture2D t)
+    {
+        var m = GUI.matrix;
+        var d = b - a; float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+        GUI.matrix = m * Matrix4x4.TRS(new Vector3(a.x, a.y, 0), Quaternion.Euler(0, 0, ang), Vector3.one) * Matrix4x4.TRS(new Vector3(-a.x, -a.y, 0), Quaternion.identity, Vector3.one);
+        GUI.DrawTexture(new Rect(a.x - w / 2, a.y - w / 2, d.magnitude + w, w), t);
+        GUI.matrix = m;
     }
 
     /// Label on the left and a row of small buttons; returns the clicked index or -1.
@@ -388,8 +439,9 @@ public class Menu : MonoBehaviour
         }
         Sep();
 
-        int l = Choice("Lost chance", LostSteps.Select(v => v + "%").ToArray(), Array.IndexOf(LostSteps, Settings.LostPercent), 150, 0);
-        if (l >= 0) { Settings.LostPercent = LostSteps[l]; Settings.Save(); World.Apply(); status = $"Lost at {LostSteps[l]}% for the next wild animon (respawn to apply now)."; }
+        int l = Choice("Lost chance", LostSteps.Select(v => v == 0 ? "Game" : v + "%").ToArray(), Array.IndexOf(LostSteps, Settings.LostPercent), 150, 0);
+        if (l >= 0) { Settings.LostPercent = LostSteps[l]; Settings.Save(); World.Apply(); status = l == 0 ? "Lost chance back to the normal game one." : $"Lost at {LostSteps[l]}% for the next wild animon (respawn to apply now)."; }
+        Text("Game = the game's normal Lost chance, nothing changed.", true);
         if (Header("World/spawn", "Spawn an animon" + (World.ForcedForm != null ? "  (" + World.ForcedName + ")" : ""), true))
         {
             indent += Indent;
@@ -477,6 +529,7 @@ public class Menu : MonoBehaviour
     {
         if (Button("Heal this animon")) status = Heal.One(a);
         int l = Choice("Levels", new[] { "+1", "+5", "+10" }, -1, 150, 70);
+        Text("Always works, even past the story level cap (moves learned as usual).", true);
         if (l >= 0) status = Team.AddLevels(a, new[] { 1, 5, 10 }[l]);
         int f = Choice($"Affection {a.Affection}", new[] { "-10", "+10", "Max" }, -1, 150, 70);
         if (f >= 0) status = Team.AddAffection(a, new[] { -10, 10, 9999 }[f]);
@@ -533,7 +586,7 @@ public class Menu : MonoBehaviour
     }
 
     // ================= INVENTORY =================
-    List<(ItemData d, int n, string name)> ownedRows, addRows; float ownedTime, addTime;
+    List<(ItemData d, int n, string name)> addRows; float addTime;
     readonly Dictionary<IntPtr, int> furnAmount = new(); float furnTime;
     void DrawInventory()
     {
@@ -544,23 +597,6 @@ public class Menu : MonoBehaviour
         if (Time.unscaledTime > recipeTime) { recipeCount = Recipes.Count(); recipeTime = Time.unscaledTime + 3f; }
         if (Button("Unlock all recipes", $"known {recipeCount.known}/{recipeCount.total}")) { status = Recipes.UnlockAll(); recipeTime = 0; }
 
-        if (Header("Inv/owned", "Items you have", true))
-        {
-            indent += Indent;
-            Text("Key and quest items are never listed, so quests can't break.", true);
-            Search("owned");
-            if (ownedRows == null || Time.unscaledTime > ownedTime) { ownedRows = Bag.Owned().Select(x => (x.Item1, x.Item2, Names.Item(x.Item1))).ToList(); ownedTime = Time.unscaledTime + 2f; }
-            var rows = ownedRows.Where(x => Match("owned", x.name)).ToList();
-            List("owned", rows.Count, 8, (k, rr) =>
-            {
-                var (d, n, name) = rows[k];
-                GUI.Label(new Rect(rr.x + 6, rr.y, rr.width - 260, rr.height), name, sText);
-                GUI.Label(new Rect(rr.xMax - 250, rr.y, 70, rr.height), "x" + n, sDim);
-                if (GUI.Button(new Rect(rr.xMax - 176, rr.y + 1, 60, rr.height - 2), "-1", sBtn)) { status = Bag.Change(d, -1); ownedRows = null; }
-                if (GUI.Button(new Rect(rr.xMax - 110, rr.y + 1, 104, rr.height - 2), "Remove all", sBtn)) { status = Bag.Change(d, -n); ownedRows = null; }
-            });
-            indent -= Indent;
-        }
         if (Header("Inv/add", "Add items", true))
         {
             indent += Indent;
@@ -605,6 +641,29 @@ public class Menu : MonoBehaviour
     }
 
     (int known, int total) recipeCount; float recipeTime;
+
+    // ================= TROPHIES =================
+    List<Trophies.Entry> trophyRows; float trophyTime; (int done, int total) trophyCount; IntPtr trophyConfirm;
+    void DrawTrophies()
+    {
+        if (trophyRows == null || Time.unscaledTime > trophyTime) { trophyRows = Trophies.Missing(); trophyCount = Trophies.Count(); trophyTime = Time.unscaledTime + 3f; }
+        Text($"Unlocked {trophyCount.done}/{trophyCount.total}  ·  only the missing ones are listed", true);
+        Text("Unlocks in the game and on Steam: it can't be undone. Click Unlock, then Sure? to confirm.", true);
+        Search("troph");
+        var rows = trophyRows.Where(x => Match("troph", x.Name + " " + x.Desc)).ToList();
+        List("troph", rows.Count, 7, (k, rr) =>
+        {
+            var e = rows[k];
+            GUI.Label(new Rect(rr.x + 6, rr.y + 2, rr.width - 110, 24), e.Name, sBold);
+            GUI.Label(new Rect(rr.x + 6, rr.y + 24, rr.width - 110, rr.height - 26), e.Desc, new GUIStyle(sDim) { wordWrap = true, alignment = TextAnchor.UpperLeft });
+            bool sure = trophyConfirm == e.Data.Pointer;
+            if (GUI.Button(new Rect(rr.xMax - 96, rr.y + 12, 90, 30), sure ? "Sure?" : "Unlock", sure ? sBtnOn : sBtn))
+            {
+                if (!sure) trophyConfirm = e.Data.Pointer;
+                else { status = Trophies.Unlock(e.Data); trophyConfirm = IntPtr.Zero; trophyRows = null; }
+            }
+        }, 62);
+    }
 
     static string Short(string s, int n) => s.Length <= n ? s : s.Substring(0, n - 1) + ".";
 }

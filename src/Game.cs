@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -70,23 +70,7 @@ public static class Bag
         return $"{Names.Item(d)}: {have} -> {inv.GetAmount(d)}";
     }
 
-    /// Oggetti posseduti (anche quelli non utilizzabili, per poterli togliere), esclusi gli importanti.
-    public static List<(ItemData d, int n)> Owned()
-    {
-        var res = new List<(ItemData, int)>();
-        var inv = Player.Inventory;
-        if (inv == null) return res;
-        var seen = new HashSet<IntPtr>();
-        for (int i = 0; i < inv.Count; i++)
-        {
-            var it = inv[i];
-            var d = it?.Data;
-            if (d == null || d.Type == ItemType.IMPORTANT || !seen.Add(d.Pointer)) continue;
-            int n = inv.GetAmount(d);
-            if (n > 0) res.Add((d, n));
-        }
-        return res.OrderBy(x => x.Item1.Type).ThenBy(x => Names.Item(x.Item1)).ToList();
-    }
+
 }
 
 /// Squadra: tutto entro le regole della specie (dati del gioco).
@@ -107,30 +91,31 @@ public static class Team
         try { Player.Instance?.OnPartyUpdate?.Invoke(Player.Party); } catch { }
     }
 
-    /// Livelli: passa dall'esperienza del gioco (impara le mosse del livello, rispetta il limite della storia).
+    public const int MaxLevel = 100;
+
+    /// Livelli: passa dall'esperienza del gioco (GainExp: impara le mosse del livello, evoluzioni ecc.).
+    /// Non usa GetCappedExpGain, cosi' il limite di livello della storia non blocca il pulsante.
     public static string AddLevels(Animon a, int levels)
     {
-        int start = a.Level, target = start + levels;
+        int start = a.Level, target = Math.Min(MaxLevel, start + levels);
+        if (start >= MaxLevel) return $"Already at the maximum level ({MaxLevel}).";
         for (int guard = 0; guard < levels * 3 + 5 && a.Level < target; guard++)
         {
             int before = a.Level;
             float need = a.GetExpForLevel(a.Level + 1) - a.ExpGained;
             int gain = (int)Math.Ceiling(Math.Max(1f, need));
-            int capped = a.GetCappedExpGain(gain);
-            if (capped <= 0) { Refresh(a); return $"Level {start} -> {a.Level}: story level cap reached."; }
-            a.GainExp(capped);
+            if (guard == 0) Plugin.L.LogInfo($"levels: Lv{before} exp {a.ExpGained} next {a.GetExpForLevel(a.Level + 1)} gain {gain} capped {a.GetCappedExpGain(gain)}");
+            a.GainExp(gain);
             if (a.Level == before)
             {
                 // il gioco potrebbe contare l'esperienza totale: riprova con il totale del livello
-                int total = a.GetCappedExpGain((int)Math.Ceiling(a.GetExpForLevel(a.Level + 1)));
-                if (total > 0) a.GainExp(total);
-                if (a.Level == before) { Refresh(a); return $"Level {start} -> {a.Level}: the game allows no more levels."; }
+                a.GainExp((int)Math.Ceiling(a.GetExpForLevel(a.Level + 1)));
+                if (a.Level == before) { Refresh(a); Plugin.L.LogInfo($"levels: stuck at {a.Level}, exp {a.ExpGained}"); return $"Level {start} -> {a.Level}: the game allows no more levels."; }
             }
         }
         Refresh(a);
         return $"Level {start} -> {a.Level}";
     }
-
     // ---------- punti innati (StatRoll) ----------
     // Punti innati: il gioco tiene per ogni statistica un valore 0..(massimo-minimo della specie), in pratica 0-10.
     public static int RollMin(Animon a, int i) => 0;
