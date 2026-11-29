@@ -90,13 +90,8 @@ public static class World
         AreasTouched = touched;
     }
 
-    /// The regional forms (north/south variants): the only forms that count as separate dex animon.
-    public static readonly string[] Regional = { "Felicis", "Furor", "Mestus", "Horrens", "Sereum" };
-    static bool IsRegional(FormData f) { var n = Names.Safe(() => f.FormName).Trim(); return Regional.Any(r => r.Equals(n, StringComparison.OrdinalIgnoreCase)); }
-
-    /// The game's dex (AniWiki species list): one entry per species, using its first dex form,
-    /// except species with regional forms, which get one entry per regional form.
-    /// Ability/mode/colour forms (Veveso essences, Minube nebulas, Mestus Sunbathed...), boss forms and Eterjian stay out.
+    /// The game's dex: every form listed in the AniWiki (Toypette shapes, Veveso essences, Minube nebulas, regional forms...),
+    /// grouped by species in dex order. Boss-only forms, Eterjian and Majetsune are not in the dex list, so they stay out.
     public static List<FormData> Spawnable()
     {
         var res = new List<FormData>();
@@ -110,14 +105,12 @@ public static class World
         {
             if (sp == null) continue;
             var forms = dexForms.Where(f => f.ParentData.Pointer == sp.Pointer).ToList();
-            if (forms.Count == 0 && db != null) foreach (var f in Each(db.Collection)) if (f != null && f.ParentData != null && f.ParentData.Pointer == sp.Pointer) forms.Add(f);
-            var regional = forms.Where(IsRegional).ToList();
-            if (regional.Count > 0) res.AddRange(regional);
-            else if (forms.Count > 0) res.Add(forms.FirstOrDefault(f => { var n = Names.Safe(() => f.FormName); return n == "" || n.IndexOf("Base Form", StringComparison.OrdinalIgnoreCase) >= 0; }) ?? forms[0]);
+            if (forms.Count == 0 && db != null) foreach (var f in Each(db.Collection)) if (f != null && f.ParentData != null && f.ParentData.Pointer == sp.Pointer) { forms.Add(f); break; }
+            res.AddRange(forms);
         }
         res = res.Where(f => !string.IsNullOrWhiteSpace(Names.Form(f)) && !Names.LooksLikeTest(Names.Form(f))).GroupBy(f => f.Pointer).Select(g => g.First()).ToList();
         int species = res.Select(f => f.ParentData.Pointer).Distinct().Count();
-        Plugin.L.LogInfo($"spawn list: {species} species, {res.Count} entries: " + string.Join(", ", res.Select(Names.Form)));
+        Plugin.L.LogInfo($"spawn list: {species} species, {res.Count} forms: " + string.Join(", ", res.Select(Names.Form)));
         return res;
     }
     /// Numero del dex (SpeciesID della specie); senza numero vanno in fondo.
