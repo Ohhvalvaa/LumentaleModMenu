@@ -16,9 +16,9 @@ public static class Money
     {
         int before = Get();
         int target = Math.Max(0, Math.Min(Max, before + delta));
-        if (target == before) return $"Money is already at the maximum ({Max:N0}).";
+        if (target == before) return $"Money is already at the maximum ({Names.Num(Max)}).";
         Player.ChangeMoney(target - before, true); // true = no game multipliers, exact amount
-        return $"Money {before:N0} -> {Get():N0}";
+        return $"Money {Names.Num(before)} -> {Names.Num(Get())}";
     }
 }
 
@@ -76,6 +76,16 @@ public static class WeatherCtl
         Forced = w; forcedMap = Map()?.MapGUID ?? "";
         WeatherController.ChangeWeather(w);
         return $"Weather: {Names.Weather(w)} (kept while you stay on this map).";
+    }
+
+    public static Weathers? Before => before;
+
+    /// Weather button: the game's own weather (the one before your pick) hands control back to the game.
+    public static string Pick(Weathers w)
+    {
+        if (Forced != null && before != null && w == before.Value) return Reset();
+        if (Forced == null && w == Current()) return $"It is already {Names.Weather(w)} (the game's weather).";
+        return Set(w);
     }
 
     public static string Reset()

@@ -86,7 +86,7 @@ public class Menu : MonoBehaviour
     bool InGame => Player.Party != null && Player.Inventory != null;
 
     // ================= style (ImGui dark, like REFramework) =================
-    GUIStyle sWin, sTitle, sText, sDim, sBold, sHead, sHead2, sBtn, sBtnOn, sFrame, sCheck, sNone, sBar, sThumb;
+    GUIStyle sWin, sTitle, sText, sDim, sBold, sHead, sHead2, sBtn, sBtnOn, sFrame, sCheck, sNone, sBar, sThumb, sStatus;
     Texture2D tLine, tTick, tCross;
     static Color C(float r, float g, float b, float a = 1f) => new(r, g, b, a);
     // the game renders in linear colour space: convert so the colours look like the ImGui ones
@@ -116,11 +116,13 @@ public class Menu : MonoBehaviour
         sNone = new GUIStyle();
         sBar = Fill(new GUIStyle(GUI.skin.box), C(0.02f, 0.02f, 0.02f, 0.6f));
         sThumb = Fill(new GUIStyle(GUI.skin.box), C(0.31f, 0.31f, 0.31f), C(0.41f, 0.41f, 0.41f));
+        sStatus = Fill(new GUIStyle(sText) { fontSize = 14, wordWrap = true, padding = new RectOffset(8, 8, 2, 2), alignment = TextAnchor.MiddleLeft }, C(0.1f, 0.1f, 0.1f));
+        sStatus.normal.textColor = C(0.92f, 0.92f, 0.92f);
         tLine = Tex(C(1, 1, 1, 0.07f)); tTick = Tex(C(1, 1, 1)); tCross = Tex(C(0.55f, 0.55f, 0.55f));
     }
 
     // ================= layout engine =================
-    const float WinX = 20, WinY = 40, Pad = 10, RowH = 28, Sp = 4, Indent = 16, ScrollW = 12;
+    const float WinX = 20, WinY = 40, Pad = 10, RowH = 28, Sp = 4, Indent = 16, ScrollW = 12, LabelW = 190;
     float WinW => Settings.MenuW;
     float WinH => Settings.MenuH;
     bool resizing;
@@ -133,13 +135,13 @@ public class Menu : MonoBehaviour
     {
         var r = Next(RowH);
         if (!Shown(r)) return;
-        GUI.Label(new Rect(r.x, r.y, 150, r.height), "Font size", sText);
+        GUI.Label(new Rect(r.x, r.y, LabelW, r.height), "Font size", sText);
         int v = Settings.FontSize, nv = v;
-        if (GUI.Button(new Rect(r.x + 150, r.y + 1, 30, r.height - 2), "<", sBtn)) nv = v - 1;
-        GUI.Box(new Rect(r.x + 184, r.y + 1, 50, r.height - 2), "", sFrame);
-        GUI.Label(new Rect(r.x + 184, r.y, 50, r.height), v.ToString(), new GUIStyle(sBold) { alignment = TextAnchor.MiddleCenter });
-        if (GUI.Button(new Rect(r.x + 238, r.y + 1, 30, r.height - 2), ">", sBtn)) nv = v + 1;
-        GUI.Label(new Rect(r.x + 278, r.y, r.width - 278, r.height), $"({Settings.FontMin}-{Settings.FontMax}, 16 = normal; the window keeps its size)", sDim);
+        if (GUI.Button(new Rect(r.x + LabelW, r.y + 1, 30, r.height - 2), "<", sBtn)) nv = v - 1;
+        GUI.Box(new Rect(r.x + LabelW + 34, r.y + 1, 50, r.height - 2), "", sFrame);
+        GUI.Label(new Rect(r.x + LabelW + 34, r.y, 50, r.height), v.ToString(), new GUIStyle(sBold) { alignment = TextAnchor.MiddleCenter });
+        if (GUI.Button(new Rect(r.x + LabelW + 88, r.y + 1, 30, r.height - 2), ">", sBtn)) nv = v + 1;
+        GUI.Label(new Rect(r.x + LabelW + 128, r.y, r.width - LabelW - 128, r.height), "(the window keeps its size)", sDim);
         nv = Math.Max(Settings.FontMin, Math.Min(Settings.FontMax, nv));
         if (nv != v) { Settings.FontSize = nv; Settings.Save(); status = $"Font size {nv}."; }
     }
@@ -192,13 +194,12 @@ public class Menu : MonoBehaviour
                 FontSizeRow();
                 if (Check("Always remember my changes", Settings.Remember, Settings.Remember ? "kept after restarting the game" : "off: every game start is vanilla"))
                 { Settings.Remember = !Settings.Remember; Settings.Save(); status = Settings.Remember ? "Your settings will be kept after restarting the game." : "Settings are forgotten when the game closes: next start is vanilla."; }
-                Sep();
+                Gap(8);
                 if (Header("Catching & Dex")) { indent += Indent; DrawCatch(); indent -= Indent; }
                 if (Header("World")) { indent += Indent; DrawWorld(); indent -= Indent; }
                 if (Header("Battle")) { indent += Indent; DrawBattle(); indent -= Indent; }
                 if (Header("Party")) { indent += Indent; DrawParty(); indent -= Indent; }
                 if (Header("Inventory")) { indent += Indent; DrawInventory(); indent -= Indent; }
-                if (Header("Trophies")) { indent += Indent; DrawTrophies(); indent -= Indent; }
             }
         }
         catch (Exception e) { status = "Error: " + e.Message; Plugin.L.LogError(e); }
@@ -208,8 +209,8 @@ public class Menu : MonoBehaviour
         // footer
         float fy = WinY + WinH - 58;
         GUI.DrawTexture(new Rect(WinX + Pad, fy, WinW - Pad * 2, 1), tLine);
-        GUI.Label(new Rect(WinX + Pad, fy + 4, WinW - Pad * 2, 26), status, new GUIStyle(sText) { wordWrap = true, fontSize = 14 });
-        GUI.Label(new Rect(WinX + Pad, fy + 30, WinW - Pad * 2, 22), "Changes apply right away. Save the game to keep them. Drag the corner to resize.", sDim);
+        GUI.Label(new Rect(WinX + Pad, fy + 6, WinW - Pad * 2, 26), status, sStatus);
+        GUI.Label(new Rect(WinX + Pad, fy + 33, WinW - Pad * 2 - 18, 22), "Changes apply right away  ·  save the game to keep them  ·  drag the corner to resize", sDim);
         DrawResizeGrip();
     }
 
@@ -262,6 +263,7 @@ public class Menu : MonoBehaviour
             if (isOpen) openHeads.Remove(id); else openHeads.Add(id);
             isOpen = !isOpen;
         }
+        if (isOpen && Shown(r)) GUI.DrawTexture(new Rect(r.x, r.y, nested ? 2 : 3, r.height), tTick); // white bar = open
         if (isOpen && !nested) cy += 2;
         return isOpen;
     }
@@ -396,12 +398,15 @@ public class Menu : MonoBehaviour
     (int have, int total) cardCount; float cardTime;
     void DrawCatch()
     {
+        Gap(4);
         if (Check("Sure catch", Settings.SureCatch, "every Bilia catches, Bilias still used"))
         { Settings.SureCatch = !Settings.SureCatch; Settings.Save(); status = Settings.SureCatch ? "Sure catch on." : "Sure catch off."; }
+        Gap(4);
         var wiki = Player.PlayerState?.AniWikiInfo;
-        string dex = wiki != null ? $"dex: seen {wiki.GetSeenAmount()} · caught {wiki.GetCaughtAmount()} · complete {wiki.GetCompleteAmount()}" : "";
-        if (Check("Auto scan AniWiki", Settings.AutoScan, dex))
+        if (wiki != null) Text($"Seen {wiki.GetSeenAmount()}  ·  caught {wiki.GetCaughtAmount()}  ·  complete {wiki.GetCompleteAmount()}", true);
+        if (Check("Auto scan", Settings.AutoScan, "owned and caught animon get scanned"))
         { Settings.AutoScan = !Settings.AutoScan; Settings.Save(); status = Settings.AutoScan ? "Auto scan on: owned and caught animon get scanned." : "Auto scan off."; }
+        Gap(4);
         if (Time.unscaledTime > cardTime) { cardCount = Cards.Count(); cardTime = Time.unscaledTime + 3f; }
         if (Check("Always new cards in packs", Settings.NewCards, $"album {cardCount.have}/{cardCount.total}"))
         { Settings.NewCards = !Settings.NewCards; Settings.Save(); status = Settings.NewCards ? "Packs give cards you don't have first (same pack and rarity)." : "Normal card packs."; }
@@ -411,41 +416,44 @@ public class Menu : MonoBehaviour
     // ================= WORLD =================
     static readonly float[] WalkSteps = { 1f, 1.5f, 2f, 3f };
     static readonly int[] LostSteps = { 0, 5, 10, 25, 50, 100 };
+    /// The game decides Lost from 13 bits of the animon ID (Constants.LOST_CHARACTER_COUNT): 1 in 8.192.
+    const string GameLost = "0.01%";
     static readonly (string name, float hour)[] Hours = { ("Morning", 6f), ("Day", 10f), ("Evening", 18f + 1f / 60f), ("Night", 21f + 1f / 60f) };
     List<Weathers> weatherCache; float weatherTime;
     string wildText = ""; float wildTime;
 
     void DrawWorld()
     {
-        int i = Choice("Walking speed", X(WalkSteps), IndexOf(WalkSteps, Settings.WalkSpeed), 150, 70);
+        Gap(4);
+        int i = Choice("Walking speed", X(WalkSteps), IndexOf(WalkSteps, Settings.WalkSpeed), LabelW, 70);
         if (i >= 0) { Settings.WalkSpeed = WalkSteps[i]; Settings.Save(); status = i == 0 ? "Normal walking speed." : $"Walking speed {X(WalkSteps)[i]} (only Trey, out of battle)."; }
         if (Check("Avoid wild animon", Settings.NoEncounters, "no chasing or touch battles"))
         { Settings.NoEncounters = !Settings.NoEncounters; Settings.Save(); status = Settings.NoEncounters ? "Wild animon leave you alone (Holoken and Bilia still start battles)." : "Wild encounters back to normal."; }
-        if (Time.unscaledTime > wildTime) { wildText = World.WildSummary(); int dot = wildText.IndexOf('.'); if (dot > 0) wildText = wildText.Substring(0, dot); wildTime = Time.unscaledTime + 1f; }
-        if (Button("Respawn wild animon", wildText)) { int n = Respawn(); status = $"{n} wild animon removed: new ones appear in a few seconds."; }
-        Sep();
 
-        int h = Choice("Time  " + Clock.Text(), Hours.Select(x => x.name).ToArray(), -1, 190, 86);
+        Gap(4);
+        int h = Choice("Time  " + Clock.Text(), Hours.Select(x => x.name).ToArray(), -1, LabelW, 86);
         if (h >= 0) status = Clock.Set(Hours[h].hour) + " (start of the " + Hours[h].name.ToLower() + ")";
         if (weatherCache == null || Time.unscaledTime > weatherTime) { weatherCache = WeatherCtl.Possible(); weatherTime = Time.unscaledTime + 1f; }
         if (WeatherCtl.Indoors()) Text("Weather: none indoors or in the Anispace", true);
         else if (weatherCache.Count > 0)
         {
-            var opts = weatherCache.Select(Names.Weather).ToList(); opts.Add("Game");
-            int sel = WeatherCtl.Forced != null ? weatherCache.IndexOf(WeatherCtl.Forced.Value) : opts.Count - 1;
-            int w = Choice("Weather", opts.ToArray(), sel, 150, 0);
-            if (w >= 0) status = w == opts.Count - 1 ? WeatherCtl.Reset() : WeatherCtl.Set(weatherCache[w]);
-            Text("Only this map's own weathers; the choice ends when you leave the map.", true);
+            // the lit button is the weather right now; picking the game's own weather again gives weather back to the game
+            int sel = weatherCache.IndexOf(WeatherCtl.Current());
+            int w = Choice("Weather", weatherCache.Select(Names.Weather).ToArray(), sel, LabelW, 0);
+            if (w >= 0) status = WeatherCtl.Pick(weatherCache[w]);
+            Text(WeatherCtl.Forced != null && WeatherCtl.Before != null ? $"The game had {Names.Weather(WeatherCtl.Before.Value)}: click it to give the weather back to the game." : "Only this map's own weathers; your pick ends when you leave the map.", true);
         }
-        Sep();
 
-        int l = Choice("Lost chance", LostSteps.Select(v => v == 0 ? "Game" : v + "%").ToArray(), Array.IndexOf(LostSteps, Settings.LostPercent), 150, 0);
+        Gap(4);
+        if (Time.unscaledTime > wildTime) { wildText = World.WildSummary(); int dot = wildText.IndexOf('.'); if (dot > 0) wildText = wildText.Substring(0, dot); wildTime = Time.unscaledTime + 1f; }
+        if (Button("Respawn wild animon", wildText)) { int n = Respawn(); status = $"{n} wild animon removed: new ones appear in a few seconds."; }
+        int l = Choice("Lost chance", LostSteps.Select(v => v == 0 ? GameLost : v + "%").ToArray(), Array.IndexOf(LostSteps, Settings.LostPercent), LabelW, 0);
         if (l >= 0) { Settings.LostPercent = LostSteps[l]; Settings.Save(); World.Apply(); status = l == 0 ? "Lost chance back to the normal game one." : $"Lost at {LostSteps[l]}% for the next wild animon (respawn to apply now)."; }
-        Text("Game = the game's normal Lost chance, nothing changed.", true);
+        Text(GameLost + " = the game's own Lost chance (1 in 8.192), nothing changed.", true);
         if (Header("World/spawn", "Spawn an animon" + (World.ForcedForm != null ? "  (" + World.ForcedName + ")" : ""), true))
         {
             indent += Indent;
-            Text("Only animon found in the wild, at the zone's level. Resets when the game restarts.", true);
+            Text($"All {spawnList?.Count.ToString() ?? ""} animon of the dex, at the zone's level. Resets when the game restarts.", true);
             if (World.ForcedForm != null && Button("Back to normal spawns")) { World.ForcedForm = null; World.ForcedName = ""; World.Apply(); status = "Normal spawns."; }
             Search("spawn");
             spawnList ??= World.Spawnable().Select(f => { int d = World.Dex(f); var n = Names.Form(f); return (f, n, (d < 99999 ? "#" + d.ToString("000") : "#---") + "  " + n); }).ToList();
@@ -480,16 +488,17 @@ public class Menu : MonoBehaviour
     static readonly int[] ExpSteps = { 1, 2, 3, 5, 10 }, MoneySteps = { 1, 2, 3, 5, 10 }, DropSteps = { 1, 2, 3, 5 };
     void DrawBattle()
     {
+        Gap(4);
         if (Check("Always escape", Settings.AlwaysEscape, "only where fleeing is allowed"))
         { Settings.AlwaysEscape = !Settings.AlwaysEscape; Settings.Save(); status = Settings.AlwaysEscape ? "Escape always works (wild battles)." : "Escape back to normal."; }
-        int b = Choice("Battle speed", X(BattleSteps), IndexOf(BattleSteps, Settings.BattleSpeed), 150, 70);
+        int b = Choice("Battle speed", X(BattleSteps), IndexOf(BattleSteps, Settings.BattleSpeed), LabelW, 70);
         if (b >= 0) { Settings.BattleSpeed = BattleSteps[b]; Settings.Save(); status = b == 0 ? "Normal battle speed." : $"Battle speed {X(BattleSteps)[b]} (only during battles)."; }
-        Sep();
-        int e = Choice("EXP", X(ExpSteps), Array.IndexOf(ExpSteps, Settings.ExpMultiplier), 150, 70);
+        Gap(4);
+        int e = Choice("EXP", X(ExpSteps), Array.IndexOf(ExpSteps, Settings.ExpMultiplier), LabelW, 70);
         if (e >= 0) { Settings.ExpMultiplier = ExpSteps[e]; Settings.Save(); status = $"EXP x{ExpSteps[e]} (story level cap still applies)."; }
-        int m = Choice("Money", X(MoneySteps), Array.IndexOf(MoneySteps, Settings.MoneyMultiplier), 150, 70);
+        int m = Choice("Money", X(MoneySteps), Array.IndexOf(MoneySteps, Settings.MoneyMultiplier), LabelW, 70);
         if (m >= 0) { Settings.MoneyMultiplier = MoneySteps[m]; Settings.Save(); status = $"Money earned x{MoneySteps[m]} (spending is never multiplied)."; }
-        int d = Choice("Item drops", X(DropSteps), Array.IndexOf(DropSteps, Settings.DropMultiplier), 150, 70);
+        int d = Choice("Item drops", X(DropSteps), Array.IndexOf(DropSteps, Settings.DropMultiplier), LabelW, 70);
         if (d >= 0) { Settings.DropMultiplier = DropSteps[d]; Settings.Save(); status = $"Item drops x{DropSteps[d]}."; }
         Text("Rewards use the game's own boosts (the camp effects).", true);
         Gap();
@@ -501,9 +510,11 @@ public class Menu : MonoBehaviour
         var party = Team.Party();
         if (party.Count == 0) { Text("Party is empty."); return; }
         partyIndex = Mathf.Clamp(partyIndex, 0, party.Count - 1);
+        Gap(4);
         if (Button("Heal whole party", "game's full heal: HP, status, move uses")) status = Heal.Party();
         if (Check("Instant Anispace training", Settings.InstantTraining, Training.Running > 0 ? $"{Training.Running} running now" : "normal result, finished by the game"))
         { Settings.InstantTraining = !Settings.InstantTraining; Settings.Save(); status = Settings.InstantTraining ? "Trainings finish right away." : "Normal training time."; }
+        Gap(4);
         // party selector: 3 per row
         for (int row = 0; row * 3 < party.Count; row++)
         {
@@ -528,10 +539,10 @@ public class Menu : MonoBehaviour
     void DrawStats(Animon a)
     {
         if (Button("Heal this animon")) status = Heal.One(a);
-        int l = Choice("Levels", new[] { "+1", "+5", "+10" }, -1, 150, 70);
+        int l = Choice("Levels", new[] { "+1", "+5", "+10" }, -1, LabelW, 70);
         Text("Always works, even past the story level cap (moves learned as usual).", true);
         if (l >= 0) status = Team.AddLevels(a, new[] { 1, 5, 10 }[l]);
-        int f = Choice($"Affection {a.Affection}", new[] { "-10", "+10", "Max" }, -1, 150, 70);
+        int f = Choice($"Affection {a.Affection}", new[] { "-10", "+10", "Max" }, -1, LabelW, 70);
         if (f >= 0) status = Team.AddAffection(a, new[] { -10, 10, 9999 }[f]);
         Text($"Luck {a.Luck} is fixed by the game.", true);
         var roll = a.StatRoll;
@@ -564,7 +575,7 @@ public class Menu : MonoBehaviour
         if (types.Count == 0) Text("Hidden type: no alternatives for this species.", true);
         else
         {
-            int t = Choice("Hidden type", types.Select(Names.Type).ToArray(), types.IndexOf(a.HiddenType), 150, 0);
+            int t = Choice("Hidden type", types.Select(Names.Type).ToArray(), types.IndexOf(a.HiddenType), LabelW, 0);
             if (t >= 0) status = Team.SetHidden(a, types[t]);
         }
     }
@@ -590,12 +601,15 @@ public class Menu : MonoBehaviour
     readonly Dictionary<IntPtr, int> furnAmount = new(); float furnTime;
     void DrawInventory()
     {
-        int m = Choice($"Money  {Money.Get():N0}", new[] { "+10,000", "+50,000", "+100,000" }, -1, 230, 100);
+        Gap(4);
+        int m = Choice("Money  " + Names.Num(Money.Get()), new[] { "+10.000", "+50.000", "+100.000" }, -1, LabelW, 100);
         if (m >= 0) status = Money.Add(new[] { 10_000, 50_000, 100_000 }[m]);
+        Gap(4);
         if (Check("Sure crafting", Settings.SureCraft, "materials used as usual"))
         { Settings.SureCraft = !Settings.SureCraft; Settings.Save(); status = Settings.SureCraft ? "Crafting always succeeds." : "Normal crafting success rate."; }
         if (Time.unscaledTime > recipeTime) { recipeCount = Recipes.Count(); recipeTime = Time.unscaledTime + 3f; }
         if (Button("Unlock all recipes", $"known {recipeCount.known}/{recipeCount.total}")) { status = Recipes.UnlockAll(); recipeTime = 0; }
+        Gap(4);
 
         if (Header("Inv/add", "Add items", true))
         {
@@ -621,7 +635,7 @@ public class Menu : MonoBehaviour
             indent += Indent;
             if (Furniture.Catalog == null) Furniture.Load();
             Text("Real game furniture, added to the Anispace furniture storage.", true);
-            int all = Choice("Add every piece", new[] { "x1", "x10", "x50" }, -1, 150, 70);
+            int all = Choice("Add every piece", new[] { "x1", "x10", "x50" }, -1, LabelW, 70);
             if (all >= 0) { status = Furniture.AddAll(new[] { 1, 10, 50 }[all]); furnAmount.Clear(); }
             Search("furn");
             var rows = Furniture.Catalog.Where(e => Match("furn", e.Name)).ToList();
@@ -641,29 +655,6 @@ public class Menu : MonoBehaviour
     }
 
     (int known, int total) recipeCount; float recipeTime;
-
-    // ================= TROPHIES =================
-    List<Trophies.Entry> trophyRows; float trophyTime; (int done, int total) trophyCount; IntPtr trophyConfirm;
-    void DrawTrophies()
-    {
-        if (trophyRows == null || Time.unscaledTime > trophyTime) { trophyRows = Trophies.Missing(); trophyCount = Trophies.Count(); trophyTime = Time.unscaledTime + 3f; }
-        Text($"Unlocked {trophyCount.done}/{trophyCount.total}  ·  only the missing ones are listed", true);
-        Text("Unlocks in the game and on Steam: it can't be undone. Click Unlock, then Sure? to confirm.", true);
-        Search("troph");
-        var rows = trophyRows.Where(x => Match("troph", x.Name + " " + x.Desc)).ToList();
-        List("troph", rows.Count, 7, (k, rr) =>
-        {
-            var e = rows[k];
-            GUI.Label(new Rect(rr.x + 6, rr.y + 2, rr.width - 110, 24), e.Name, sBold);
-            GUI.Label(new Rect(rr.x + 6, rr.y + 24, rr.width - 110, rr.height - 26), e.Desc, new GUIStyle(sDim) { wordWrap = true, alignment = TextAnchor.UpperLeft });
-            bool sure = trophyConfirm == e.Data.Pointer;
-            if (GUI.Button(new Rect(rr.xMax - 96, rr.y + 12, 90, 30), sure ? "Sure?" : "Unlock", sure ? sBtnOn : sBtn))
-            {
-                if (!sure) trophyConfirm = e.Data.Pointer;
-                else { status = Trophies.Unlock(e.Data); trophyConfirm = IntPtr.Zero; trophyRows = null; }
-            }
-        }, 62);
-    }
 
     static string Short(string s, int n) => s.Length <= n ? s : s.Substring(0, n - 1) + ".";
 }

@@ -90,20 +90,31 @@ public static class World
         AreasTouched = touched;
     }
 
-    /// Animon selvatici ottenibili: forme che il gioco fa comparire su almeno una mappa e non vietate.
+    /// Every animon of the game's dex (the AniWiki list, all its forms: 157) plus any form that the game spawns on a map.
+    /// Boss-fight forms (only "seen" in a boss battle, not in the dex list) stay out.
     public static List<FormData> Spawnable()
     {
         var res = new List<FormData>();
         var db = FormDatabase.LoadFromAsset();
         if (db == null) return res;
+        var dex = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try { var g = Player.PlayerState?.AniWikiInfo?.AniwikiGUIDs; if (g != null) foreach (var s in g) if (!string.IsNullOrEmpty(s)) dex.Add(s); } catch { }
+        try
+        {
+            foreach (var l in UnityEngine.Resources.FindObjectsOfTypeAll<AniWikiListData>())
+                foreach (var f in Each(l?.Forms)) if (f != null) { var g = Names.Safe(() => f._guid); if (g != "") dex.Add(g); }
+        }
+        catch { }
         foreach (var f in Each(db.Collection))
         {
             if (f == null) continue;
             try
             {
-                if (f.IsForbiddenToSpawn()) continue;
-                if (f.SpawnMaps == null || f.SpawnMaps.Count == 0) continue;
                 if (f.ParentData == null) continue;
+                var guid = Names.Safe(() => f._guid);
+                bool inDex = guid != "" && dex.Contains(guid);
+                bool onMap = f.SpawnMaps != null && f.SpawnMaps.Count > 0 && !f.IsForbiddenToSpawn();
+                if (!inDex && !onMap) continue;
                 if (string.IsNullOrWhiteSpace(Names.Form(f))) continue;
                 if (Names.LooksLikeTest(Names.Form(f)) || Names.LooksLikeTest(f.name)) continue;
                 res.Add(f);
@@ -112,7 +123,6 @@ public static class World
         }
         return res.GroupBy(f => f.Pointer).Select(g => g.First()).OrderBy(Dex).ThenBy(Names.Form).ToList();
     }
-
     /// Numero del dex (SpeciesID della specie); senza numero vanno in fondo.
     public static int Dex(FormData f) { int n = LumenTaleMenu.Dex.Number(f); return n > 0 ? n : 99999; }
 

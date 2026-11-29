@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 
 namespace LumenTaleMenu;
@@ -14,6 +14,9 @@ public static class Names
         if (string.IsNullOrWhiteSpace(s)) return true;
         return TestRx.IsMatch(s.Trim());
     }
+
+    /// Numbers with dots between thousands (10.000).
+    public static string Num(long n) => n.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", ".");
 
     public static string Safe(Func<string> f)
     {
